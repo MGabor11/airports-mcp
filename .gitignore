@@ -12,6 +12,14 @@ build
 local.properties
 .DS_Store
 
+# Secrets: the same names .claude/hooks/guard.sh protects
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.pem
+
 # Claude Code: work files and personal settings
 /.claude/work/
 /.claude/settings.local.json

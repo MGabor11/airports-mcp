@@ -4,11 +4,12 @@
 # message on stderr goes back to Claude.
 #
 # Blocked: merging a PR, pushing to main/master, plain force pushes, deleting remote branches or tags, and
-# reading, editing or printing secret files.
+# reading, editing or searching secret files, or naming one in a command (NAMES_ONLY lists the exceptions).
 # Deliberately allowed: `git push --force-with-lease` on a ticket branch (after asking the user).
 #
 # This matches the text of a command, so it is a safety net against mistakes, not a security boundary: a
-# script or an alias can still get around it. It also blocks a command that only mentions, say, a push to main.
+# script, an alias or a recursive search can still get around it. It also blocks a command that only mentions,
+# say, a push to main.
 #
 # Runs on macOS's bash 3.2. Needs jq or python3.
 set -uo pipefail
@@ -35,8 +36,12 @@ print("" if value is None else value)' "$1" "$INPUT"
 
 TOOL="$(json_get .tool_name)" || block "could not read the hook input (is jq or python3 installed?)."
 
-# Whole file names treated as secrets, never matched as substrings.
-SECRET_NAMES='(\.env([.][[:alnum:]_-]+)?|local\.properties|[^[:space:]/]+\.(jks|keystore|p12|pem))'
+# Whole file names treated as secrets, never matched as substrings. Compared without case, because the default
+# macOS file system opens .env as .ENV too.
+SECRET_NAMES='(\.env([.*?][^[:space:]/]*)?|local\.properties|[^[:space:]/]+\.(jks|keystore|p12|pem))'
+
+# Commands that may name a secrets file, because they don't show its content.
+NAMES_ONLY='^[[:space:]]*((if|then|else|do|!)[[:space:]]+)*(ls|stat|test|\[|\[\[|echo|printf|git[[:space:]]+(check-ignore|ls-files|status|rm))[[:space:]]'
 
 WORK_DIR="$(json_get .cwd)"
 [[ -d "$WORK_DIR" ]] || WORK_DIR="${CLAUDE_PROJECT_DIR:-.}"
@@ -153,10 +158,14 @@ check_segment() { # check_segment <one simple command>
     block "merging a PR is a manual step. Tell the user the PR is ready to merge."
   fi
 
-  # Dumping or sending a secrets file.
-  if grep -Eq "(^|[[:space:]/=:@<])${SECRET_NAMES}([[:space:]]|\$)" <<<"$segment" \
-     && grep -Eq '(^|[[:space:]/])(cat|bat|less|more|head|tail|sed|awk|base64|xxd|od|strings|scp|curl|open)([[:space:]]|$)' <<<"$segment"; then
-    block "this command would print or send a secrets file (.env, local.properties, key or keystore)."
+  # A command that names a secrets file could show, copy, stage, send or overwrite it. The NAMES_ONLY exceptions
+  # don't count when the command also runs another one inside it, reads from a file, or writes to the secrets file.
+  if grep -Eiq "(^|[[:space:]/=:@<>])${SECRET_NAMES}([[:space:]]|\$)" <<<"$segment"; then
+    if ! grep -Eq "$NAMES_ONLY" <<<"$segment" \
+       || grep -Eq '(\$[[:space:]]|<)' <<<"$segment" \
+       || grep -Eiq ">[[:space:]]*([^[:space:]]*/)?${SECRET_NAMES}([[:space:]]|\$)" <<<"$segment"; then
+      block "this command names a secrets file (.env, local.properties, key or keystore). Ask the user if it is really needed."
+    fi
   fi
 
   read -ra words <<<"$segment"
@@ -187,9 +196,28 @@ case "$TOOL" in
   Read | Edit | Write | MultiEdit | NotebookEdit)
     FILE="$(json_get .tool_input.file_path)"
     [[ -z "$FILE" ]] && FILE="$(json_get .tool_input.notebook_path)"
-    if [[ -n "$FILE" ]] && grep -Eq "^${SECRET_NAMES}\$" <<<"${FILE##*/}"; then
+    if [[ -n "$FILE" ]] && grep -Eiq "^${SECRET_NAMES}\$" <<<"${FILE##*/}"; then
       block "$FILE may hold secrets. Ask the user if it really needs to be read or changed."
     fi
+    ;;
+
+  Grep)
+    SEARCH_PATH="$(json_get .tool_input.path)"
+    if [[ -n "$SEARCH_PATH" ]] && grep -Eiq "^${SECRET_NAMES}\$" <<<"${SEARCH_PATH##*/}"; then
+      block "searching $SEARCH_PATH would show secrets. Ask the user if it is really needed."
+    fi
+
+    # A glob also reaches gitignored files. Split "*.{kt,pem}" into "*.", "kt" and "pem", then check every part,
+    # with and without a leading *, and the patterns that would include local.properties.
+    GLOB="$(json_get .tool_input.glob | tr '{},' '   ')"
+    read -ra PARTS <<<"$GLOB"
+    for (( i = 0; i < ${#PARTS[@]}; i++ )); do
+      PART="${PARTS[i]##*/}"
+      if grep -Eiq "^\*?${SECRET_NAMES}\$" <<<"$PART" \
+         || grep -Eiq '^((\*?\.)?(env|jks|keystore|p12|pem|properties)|local\.\*)$' <<<"$PART"; then
+        block "this search could show a secrets file ($PART). Search for other files, or name the exact file you need."
+      fi
+    done
     ;;
 esac
 
