@@ -11,3 +11,7 @@ build
 .idea/
 local.properties
 .DS_Store
+
+# Claude Code: work files and personal settings
+/.claude/work/
+/.claude/settings.local.json
