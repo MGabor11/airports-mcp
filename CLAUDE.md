@@ -8,17 +8,17 @@ An MCP server in Kotlin/JVM that lets an AI assistant look up airports, countrie
 [airportsapi.com](https://airportsapi.com). It is also a learning project: the user writes much of the code by
 hand, so explain the why, and don't implement more than was asked.
 
-**Current state**: the Gradle starter app (`app/`, package `io.github.mgabor11.airportsmcp`). The server, its tools
-and hosting arrive ticket by ticket; the GitHub issues are the roadmap. Check the code before assuming something
-exists.
+**Current state**: a stdio MCP server with one `hello` tool (`app/`, package `io.github.mgabor11.airportsmcp`). The
+airport tools and hosting arrive ticket by ticket; the GitHub issues are the roadmap. Check the code before assuming
+something exists.
 
 ## Commands
 
 ```bash
 ./gradlew build                                   # compile, test and run detekt; run before every PR
-./gradlew test --tests "*.AppTest"                # one test class
+./gradlew test --tests "*.HelloToolTest"          # one test class
 ./gradlew detektMain                              # only detekt on the main code, all rules included
-./gradlew run                                     # run the app
+./gradlew installDist                             # build the server; start it with app/build/install/app/bin/app
 ```
 
 Gradle itself runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`); the code is compiled with the JDK 21
