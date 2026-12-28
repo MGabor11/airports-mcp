@@ -6,11 +6,7 @@ import io.github.mgabor11.airportsmcp.api.engineAnswering
 import io.github.mgabor11.airportsmcp.api.savedResponse
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.http.HttpStatusCode
-import io.modelcontextprotocol.kotlin.sdk.server.Server
-import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
-import io.modelcontextprotocol.kotlin.sdk.types.Implementation
-import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import io.modelcontextprotocol.kotlin.sdk.types.Tool
 import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
@@ -24,7 +20,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtensionContext
@@ -234,22 +229,7 @@ class GetAirportToolTest {
     private suspend fun callTool(engine: MockEngine, arguments: JsonObject?): CallToolResult =
         AirportsApi(engine, TEST_USER_AGENT).use { getAirport(it, arguments) }
 
-    private fun registeredTool(): Tool {
-        val server = Server(
-            serverInfo = Implementation(name = "test-server", version = "1.0.0"),
-            options = ServerOptions(capabilities = ServerCapabilities(tools = ServerCapabilities.Tools())),
-        )
-        AirportsApi(engineAnswering(body = ""), TEST_USER_AGENT).use { server.addGetAirportTool(it) }
-        return server.tools.values.single().tool
-    }
-
-    private fun assertError(expectedText: String, actualResult: CallToolResult) {
-        assertEquals(listOf(TextContent(expectedText)), actualResult.content)
-        assertEquals(true, actualResult.isError)
-        assertNull(actualResult.structuredContent)
-    }
-
-    private fun CallToolResult.text(): String = (content.single() as TextContent).text
+    private fun registeredTool(): Tool = registeredTool { addGetAirportTool(it) }
 }
 
 private fun codeArgument(code: String) = JsonObject(mapOf("code" to JsonPrimitive(code)))

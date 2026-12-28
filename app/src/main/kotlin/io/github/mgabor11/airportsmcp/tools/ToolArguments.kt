@@ -1,0 +1,69 @@
+package io.github.mgabor11.airportsmcp.tools
+
+import io.github.mgabor11.airportsmcp.api.PageRequest
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.error
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
+
+internal const val LIMIT_ARGUMENT = "limit"
+internal const val CURSOR_ARGUMENT = "cursor"
+internal const val DEFAULT_LIMIT = 30
+internal const val MAX_LIMIT = 100
+
+/** The characters the API builds a cursor from. What it means is the API's business. */
+private val cursorPattern = Regex("[A-Za-z0-9_=-]{1,1000}")
+
+/**
+ * Reads and checks the arguments of one tool call. It remembers every problem instead of stopping at the first, so the
+ * model can correct them all at once. Read everything, then check [error] before using the values.
+ */
+internal class ToolArguments(private val arguments: JsonObject?) {
+
+    private val problems = mutableListOf<String>()
+
+    /** [rule] completes the sentence "The argument must be ...". */
+    fun requiredText(name: String, pattern: Regex, rule: String): String? {
+        val text = find(name)?.toText()?.takeIf { pattern.matches(it) }
+        if (text == null) problems += "The \"$name\" argument is required and must be $rule."
+        return text
+    }
+
+    /** Returns null if the argument was left out, and also if it is wrong, but then there is an [error] too. */
+    fun optionalText(name: String, pattern: Regex, rule: String): String? =
+        optional(name, rule) { element -> element.toText()?.takeIf { pattern.matches(it) } }
+
+    fun optionalChoice(name: String, choices: List<String>): String? =
+        optional(name, "one of ${choices.joinToString()}") { element -> element.toText()?.takeIf { it in choices } }
+
+    fun page() = PageRequest(
+        limit = optional(LIMIT_ARGUMENT, "a whole number from 1 to $MAX_LIMIT") { element ->
+            (element as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it in 1..MAX_LIMIT }
+        } ?: DEFAULT_LIMIT,
+        cursor = optionalText(CURSOR_ARGUMENT, cursorPattern, "the nextCursor of the previous page, unchanged"),
+    )
+
+    /** For a rule about several arguments. It is only checked if each of them is fine by itself. */
+    fun check(isFine: Boolean, problem: () -> String) {
+        if (problems.isEmpty() && !isFine) problems += problem()
+    }
+
+    /** What to tell the model, or null if all arguments are fine. */
+    fun error(): CallToolResult? =
+        problems.takeIf { it.isNotEmpty() }?.let { CallToolResult.error(it.joinToString("\n")) }
+
+    private fun <T : Any> optional(name: String, rule: String, read: (JsonElement) -> T?): T? {
+        val element = find(name) ?: return null
+        val value = read(element)
+        if (value == null) problems += "The \"$name\" argument must be $rule."
+        return value
+    }
+
+    /** Some clients send null for an argument they leave out. */
+    private fun find(name: String): JsonElement? = arguments?.get(name)?.takeIf { it != JsonNull }
+
+    private fun JsonElement.toText(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
+}
