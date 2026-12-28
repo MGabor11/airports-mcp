@@ -7,10 +7,10 @@ import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.UserAgent
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.accept
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
-import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -45,37 +45,110 @@ internal class AirportsApi(
      * Finds an airport by its IATA code or its main code, in upper case. The main code is usually the ICAO code, but
      * the API doesn't find an airport by an ICAO, GPS or local code that differs from it.
      */
-    suspend fun findAirport(code: String): AirportLookup =
+    suspend fun findAirport(code: String): ApiResult<Airport> =
+        fetch(listOf("airports", code), { includePlaces("country,region") }) { body ->
+            val response = json.decodeFromString<ItemResponse<AirportData>>(body)
+            ApiResult.Success(response.data.toAirport(response.included))
+        }
+
+    /** [ApiResult.NotFound] means that the country or region of the [filter] doesn't exist. */
+    suspend fun searchAirports(filter: AirportFilter, page: PageRequest): ApiResult<Page<Airport>> {
+        // The API also has filters for the country and region, but they find nothing when given a code.
+        val path = when {
+            filter.region != null -> listOf("regions", filter.region, "airports")
+            filter.country != null -> listOf("countries", filter.country, "airports")
+            else -> listOf("airports")
+        }
+        val query: HttpRequestBuilder.() -> Unit = {
+            includePlaces("country,region")
+            // Ktor leaves out a parameter that is null.
+            parameter("filter[name]", filter.name)
+            parameter("filter[code]", filter.mainCode)
+            parameter("filter[type]", filter.type)
+            select(page)
+        }
+        return fetch(path, query) { body ->
+            json.decodeFromString<PageResponse<AirportData>>(body).toResult(page) { data, included ->
+                data.toAirport(included)
+            }
+        }
+    }
+
+    /** Finds a country by its ISO code, in upper case. */
+    suspend fun findCountry(code: String): ApiResult<Country> =
+        fetch(listOf("countries", code)) { body ->
+            ApiResult.Success(json.decodeFromString<ItemResponse<CountryData>>(body).data.toCountry())
+        }
+
+    /** Lists the countries with [name] as a part of their name, on the [continent] with that code. */
+    suspend fun listCountries(name: String?, continent: String?, page: PageRequest): ApiResult<Page<Country>> {
+        val query: HttpRequestBuilder.() -> Unit = {
+            parameter("filter[name]", name)
+            parameter("filter[continent]", continent)
+            select(page)
+        }
+        return fetch(listOf("countries"), query) { body ->
+            json.decodeFromString<PageResponse<CountryData>>(body).toResult(page) { data, _ -> data.toCountry() }
+        }
+    }
+
+    /** Finds a region by its ISO code, in upper case. */
+    suspend fun findRegion(code: String): ApiResult<Region> =
+        fetch(listOf("regions", code), { includePlaces("country") }) { body ->
+            val response = json.decodeFromString<ItemResponse<RegionData>>(body)
+            ApiResult.Success(response.data.toRegion(response.included))
+        }
+
+    /**
+     * Lists the regions with [name] as a part of their name, in the [country] with that code in upper case.
+     * [ApiResult.NotFound] means that the country doesn't exist.
+     */
+    suspend fun listRegions(country: String?, name: String?, page: PageRequest): ApiResult<Page<Region>> {
+        val path = if (country == null) listOf("regions") else listOf("countries", country, "regions")
+        val query: HttpRequestBuilder.() -> Unit = {
+            includePlaces("country")
+            parameter("filter[name]", name)
+            select(page)
+        }
+        return fetch(path, query) { body ->
+            json.decodeFromString<PageResponse<RegionData>>(body).toResult(page) { data, included ->
+                data.toRegion(included)
+            }
+        }
+    }
+
+    /** Sends one request, and turns every expected failure into a result. [read] gets the body of a good answer. */
+    private suspend fun <T> fetch(
+        path: List<String>,
+        query: HttpRequestBuilder.() -> Unit = {},
+        read: (String) -> ApiResult<T>,
+    ): ApiResult<T> =
         // Only the expected failures are caught, so a CancellationException passes through. The timeouts come first,
         // because they are IOExceptions too.
         try {
-            requestAirport(code).toLookup()
+            val response = client.get(BASE_URL) {
+                // Ktor leaves a slash as it is unless told otherwise, and then a code could lead to another endpoint.
+                url { appendPathSegments(path, encodeSlash = true) }
+                accept(jsonApi)
+                query()
+            }
+            when {
+                response.status == HttpStatusCode.NotFound -> ApiResult.NotFound
+                response.status == HttpStatusCode.TooManyRequests -> ApiResult.RateLimited
+                response.status.isSuccess() -> read(response.bodyAsText())
+                else -> ApiResult.Unavailable
+            }
         } catch (_: HttpRequestTimeoutException) {
-            AirportLookup.TimedOut
+            ApiResult.TimedOut
         } catch (_: ConnectTimeoutException) {
-            AirportLookup.TimedOut
+            ApiResult.TimedOut
         } catch (_: SocketTimeoutException) {
-            AirportLookup.TimedOut
+            ApiResult.TimedOut
         } catch (_: IOException) {
-            AirportLookup.Unavailable
+            ApiResult.Unavailable
         } catch (_: SerializationException) {
-            AirportLookup.Unavailable
+            ApiResult.Unavailable
         }
-
-    private suspend fun requestAirport(code: String): HttpResponse = client.get(BASE_URL) {
-        // Ktor leaves a slash as it is unless told otherwise, and then the code could lead to another endpoint.
-        url { appendPathSegments("airports", code, encodeSlash = true) }
-        // Brings the names of the country and region along, which saves two more requests.
-        parameter("include", "country,region")
-        accept(jsonApi)
-    }
-
-    private suspend fun HttpResponse.toLookup(): AirportLookup = when {
-        status == HttpStatusCode.NotFound -> AirportLookup.NotFound
-        status == HttpStatusCode.TooManyRequests -> AirportLookup.RateLimited
-        status.isSuccess() -> AirportLookup.Found(json.decodeFromString<AirportResponse>(bodyAsText()).toAirport())
-        else -> AirportLookup.Unavailable
-    }
 
     override fun close() {
         client.close()
@@ -83,3 +156,23 @@ internal class AirportsApi(
         engine.close()
     }
 }
+
+/** Brings the names of the [places] along, which saves a request for each of them. */
+private fun HttpRequestBuilder.includePlaces(places: String) = parameter("include", places)
+
+private fun HttpRequestBuilder.select(page: PageRequest) {
+    parameter("page[size]", page.limit)
+    parameter("page[cursor]", page.cursor)
+}
+
+private fun <D, T> PageResponse<D>.toResult(
+    request: PageRequest,
+    convert: (D, List<IncludedPlace>) -> T,
+): ApiResult<Page<T>> =
+    // The API answers a cursor it can't read with the first page. Every later page has a previous one, so that tells
+    // the two apart.
+    if (request.cursor != null && meta.previousCursor == null) {
+        ApiResult.InvalidCursor
+    } else {
+        ApiResult.Success(Page(items = data.map { convert(it, included) }, nextCursor = meta.nextCursor))
+    }

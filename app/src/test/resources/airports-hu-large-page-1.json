@@ -1,0 +1,125 @@
+{
+    "data": [
+        {
+            "id": "LHBP",
+            "type": "airports",
+            "attributes": {
+                "name": "Budapest Liszt Ferenc International Airport",
+                "code": "LHBP",
+                "type": "large_airport",
+                "latitude": 47.43018,
+                "longitude": 19.262393,
+                "elevation": 495,
+                "gps_code": "LHBP",
+                "icao_code": "LHBP",
+                "iata_code": "BUD",
+                "local_code": null
+            },
+            "relationships": {
+                "country": {
+                    "data": {
+                        "type": "countries",
+                        "id": "HU"
+                    }
+                },
+                "region": {
+                    "data": {
+                        "type": "regions",
+                        "id": "HU-BU"
+                    }
+                }
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/airports/44064"
+                }
+            }
+        },
+        {
+            "id": "LHDC",
+            "type": "airports",
+            "attributes": {
+                "name": "Debrecen International Airport",
+                "code": "LHDC",
+                "type": "large_airport",
+                "latitude": 47.489469,
+                "longitude": 21.616278,
+                "elevation": 359,
+                "gps_code": "LHDC",
+                "icao_code": "LHDC",
+                "iata_code": "DEB",
+                "local_code": null
+            },
+            "relationships": {
+                "country": {
+                    "data": {
+                        "type": "countries",
+                        "id": "HU"
+                    }
+                },
+                "region": {
+                    "data": {
+                        "type": "regions",
+                        "id": "HU-HB"
+                    }
+                }
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/airports/44067"
+                }
+            }
+        }
+    ],
+    "links": {
+        "next": "https://airportsapi.com/api/countries/HU/airports?include=country%2Cregion&filter%5Btype%5D=large_airport&page%5Bsize%5D=2&page%5Bcursor%5D=eyJhaXJwb3J0cy5pZCI6NDQwNjcsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0"
+    },
+    "meta": {
+        "path": "https://airportsapi.com/api/countries/HU/airports",
+        "per_page": 2,
+        "next_cursor": "eyJhaXJwb3J0cy5pZCI6NDQwNjcsIl9wb2ludHNUb05leHRJdGVtcyI6dHJ1ZX0",
+        "prev_cursor": null
+    },
+    "included": [
+        {
+            "id": "HU",
+            "type": "countries",
+            "attributes": {
+                "name": "Hungary",
+                "code": "HU",
+                "continent": "EU"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/countries/HU"
+                }
+            }
+        },
+        {
+            "id": "HU-BU",
+            "type": "regions",
+            "attributes": {
+                "name": "Budapest (capital city)",
+                "code": "HU-BU"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/regions/HU-BU"
+                }
+            }
+        },
+        {
+            "id": "HU-HB",
+            "type": "regions",
+            "attributes": {
+                "name": "Hajdu-Bihar County",
+                "code": "HU-HB"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/regions/HU-HB"
+                }
+            }
+        }
+    ]
+}

@@ -1,0 +1,41 @@
+{
+    "data": [
+        {
+            "id": "AE",
+            "type": "countries",
+            "attributes": {
+                "name": "United Arab Emirates",
+                "code": "AE",
+                "continent": "AS"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/countries/AE"
+                }
+            }
+        },
+        {
+            "id": "GB",
+            "type": "countries",
+            "attributes": {
+                "name": "United Kingdom",
+                "code": "GB",
+                "continent": "EU"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/countries/GB"
+                }
+            }
+        }
+    ],
+    "links": {
+        "next": "https://airportsapi.com/api/countries?filter%5Bname%5D=united&page%5Bsize%5D=2&page%5Bcursor%5D=eyJjb3VudHJpZXMuaWQiOjc1LCJfcG9pbnRzVG9OZXh0SXRlbXMiOnRydWV9"
+    },
+    "meta": {
+        "path": "https://airportsapi.com/api/countries",
+        "per_page": 2,
+        "next_cursor": "eyJjb3VudHJpZXMuaWQiOjc1LCJfcG9pbnRzVG9OZXh0SXRlbXMiOnRydWV9",
+        "prev_cursor": null
+    }
+}

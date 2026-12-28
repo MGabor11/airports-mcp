@@ -1,0 +1,16 @@
+{
+    "data": {
+        "id": "HU",
+        "type": "countries",
+        "attributes": {
+            "name": "Hungary",
+            "code": "HU",
+            "continent": "EU"
+        },
+        "links": {
+            "self": {
+                "href": "https://airportsapi.com/api/countries/HU"
+            }
+        }
+    }
+}

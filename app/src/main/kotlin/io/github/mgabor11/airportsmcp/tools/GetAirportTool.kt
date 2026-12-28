@@ -1,8 +1,8 @@
 package io.github.mgabor11.airportsmcp.tools
 
 import io.github.mgabor11.airportsmcp.api.Airport
-import io.github.mgabor11.airportsmcp.api.AirportLookup
 import io.github.mgabor11.airportsmcp.api.AirportsApi
+import io.github.mgabor11.airportsmcp.api.ApiResult
 import io.github.mgabor11.airportsmcp.api.Place
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -77,23 +77,24 @@ internal suspend fun getAirport(api: AirportsApi, arguments: JsonObject?): CallT
                 "hyphens, for example BUD or LHBP.",
         )
 
-    return when (val lookup = api.findAirport(code)) {
+    return when (val result = api.findAirport(code)) {
         // CallToolResult.success() has no parameter for structured content.
-        is AirportLookup.Found -> CallToolResult(
-            content = listOf(TextContent(lookup.airport.toText())),
+        is ApiResult.Success -> CallToolResult(
+            content = listOf(TextContent(result.value.toText())),
             isError = false,
-            structuredContent = lookup.airport.toStructuredContent(),
+            structuredContent = result.value.toStructuredContent(),
         )
-        AirportLookup.NotFound -> CallToolResult.error(
+        ApiResult.NotFound -> CallToolResult.error(
             "$SOURCE has no airport under the code $code. It finds airports by IATA code or by its own main code, " +
                 "which is usually the ICAO code, so the airport may still exist under another code. City codes such " +
                 "as LON do not work.",
         )
-        AirportLookup.TimedOut -> CallToolResult.error("$SOURCE took too long to answer. Try again later.")
-        AirportLookup.RateLimited -> CallToolResult.error(
+        ApiResult.TimedOut -> CallToolResult.error("$SOURCE took too long to answer. Try again later.")
+        ApiResult.RateLimited -> CallToolResult.error(
             "$SOURCE received too many requests. Wait a minute before trying again.",
         )
-        AirportLookup.Unavailable -> CallToolResult.error(
+        // Only a list has a cursor, so InvalidCursor can't happen here.
+        ApiResult.InvalidCursor, ApiResult.Unavailable -> CallToolResult.error(
             "$SOURCE could not be reached or did not give a usable answer. This says nothing about whether the code " +
                 "$code exists. Try again later.",
         )

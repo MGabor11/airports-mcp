@@ -1,0 +1,39 @@
+{
+    "data": {
+        "id": "HU-BU",
+        "type": "regions",
+        "attributes": {
+            "name": "Budapest (capital city)",
+            "code": "HU-BU"
+        },
+        "relationships": {
+            "country": {
+                "data": {
+                    "type": "countries",
+                    "id": "HU"
+                }
+            }
+        },
+        "links": {
+            "self": {
+                "href": "https://airportsapi.com/api/regions/HU-BU"
+            }
+        }
+    },
+    "included": [
+        {
+            "id": "HU",
+            "type": "countries",
+            "attributes": {
+                "name": "Hungary",
+                "code": "HU",
+                "continent": "EU"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/countries/HU"
+                }
+            }
+        }
+    ]
+}

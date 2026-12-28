@@ -18,19 +18,15 @@ internal data class Airport(
     val region: Place?,
 )
 
-/** A country or a region. */
-internal data class Place(val code: String, val name: String)
-
-/** Every way a lookup can end. The compiler makes the caller handle each one, which an exception would not. */
-internal sealed interface AirportLookup {
-    data class Found(val airport: Airport) : AirportLookup
-
-    data object NotFound : AirportLookup
-
-    data object TimedOut : AirportLookup
-
-    data object RateLimited : AirportLookup
-
-    /** The API couldn't be reached, reported an error, or sent something that isn't an airport. */
-    data object Unavailable : AirportLookup
-}
+/** What to search airports by. An airport has to match everything that isn't null. */
+internal data class AirportFilter(
+    /** Any part of the name. The API ignores upper and lower case, but not accents, and reads a comma as "or". */
+    val name: String? = null,
+    /** Any part of [Airport.code]. The API doesn't look at the other codes. */
+    val mainCode: String? = null,
+    val type: String? = null,
+    /** In upper case, like [region]. */
+    val country: String? = null,
+    /** Takes the place of [country], because a region lies in only one country. */
+    val region: String? = null,
+)

@@ -1,0 +1,77 @@
+{
+    "data": [
+        {
+            "id": "LHPP",
+            "type": "airports",
+            "attributes": {
+                "name": "Pécs-Pogány International Airport",
+                "code": "LHPP",
+                "type": "large_airport",
+                "latitude": 45.988891,
+                "longitude": 18.242044,
+                "elevation": 651,
+                "gps_code": "LHPP",
+                "icao_code": "LHPP",
+                "iata_code": "PEV",
+                "local_code": null
+            },
+            "relationships": {
+                "country": {
+                    "data": {
+                        "type": "countries",
+                        "id": "HU"
+                    }
+                },
+                "region": {
+                    "data": {
+                        "type": "regions",
+                        "id": "HU-BA"
+                    }
+                }
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/airports/44098"
+                }
+            }
+        }
+    ],
+    "links": {
+        "prev": "https://airportsapi.com/api/countries/HU/airports?include=country%2Cregion&filter%5Btype%5D=large_airport&page%5Bsize%5D=2&page%5Bcursor%5D=eyJhaXJwb3J0cy5pZCI6NDQwOTgsIl9wb2ludHNUb05leHRJdGVtcyI6ZmFsc2V9"
+    },
+    "meta": {
+        "path": "https://airportsapi.com/api/countries/HU/airports",
+        "per_page": 2,
+        "next_cursor": null,
+        "prev_cursor": "eyJhaXJwb3J0cy5pZCI6NDQwOTgsIl9wb2ludHNUb05leHRJdGVtcyI6ZmFsc2V9"
+    },
+    "included": [
+        {
+            "id": "HU",
+            "type": "countries",
+            "attributes": {
+                "name": "Hungary",
+                "code": "HU",
+                "continent": "EU"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/countries/HU"
+                }
+            }
+        },
+        {
+            "id": "HU-BA",
+            "type": "regions",
+            "attributes": {
+                "name": "Baranya County",
+                "code": "HU-BA"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/regions/HU-BA"
+                }
+            }
+        }
+    ]
+}
