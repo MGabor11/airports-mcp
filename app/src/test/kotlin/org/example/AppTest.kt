@@ -11,8 +11,4 @@ class AppTest {
         val classUnderTest = App()
         assertNotNull(classUnderTest.greeting, "app should have a greeting")
     }
-
-    @Test fun failsOnPurpose() {
-        assertNotNull(null, "fails on purpose to prove that CI turns red")
-    }
 }
