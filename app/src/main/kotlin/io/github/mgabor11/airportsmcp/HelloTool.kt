@@ -2,6 +2,7 @@ package io.github.mgabor11.airportsmcp
 
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import io.modelcontextprotocol.kotlin.sdk.types.error
 import io.modelcontextprotocol.kotlin.sdk.types.success
@@ -29,6 +30,8 @@ fun Server.addHelloTool() {
         name = "hello",
         description = "Greets a person by name. Use it to check that the airports server is connected and working.",
         inputSchema = helloInputSchema,
+        // Hints for the client: the tool changes nothing and contacts nothing outside this server.
+        toolAnnotations = ToolAnnotations(readOnlyHint = true, openWorldHint = false),
     ) { request -> hello(request.arguments) }
 }
 
