@@ -29,13 +29,35 @@ has the test and detekt reports as a download. detekt uses its default rules plu
 finding instead of adding a baseline; use `@Suppress` only with a reason. detekt is a pre-release that has to match
 the Kotlin version, so update the two together.
 
+## Structure
+
+Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
+
+| File | Responsibility | Status |
+|---|---|---|
+| `App.kt` | Start the program | exists |
+| `AirportsMcpServer.kt` | Server info, capabilities, list of tools | exists |
+| `transport/StdioTransport.kt` | Serve one local client | exists |
+| `transport/HttpTransport.kt` | Serve remote clients | AIR-011 |
+| `tools/<Name>Tool.kt` | One tool: schema, input checks, wording of the result | `hello` exists |
+| `api/AirportsApi.kt` and its models | HTTP and airportsapi.com, no MCP types | AIR-005 |
+
+`tools` may use `api`, but `api` never uses `tools` or the MCP SDK. Create a package only when it gets its first file.
+
+## Tool conventions
+
+- One file per tool, with an `add<Name>Tool` function that registers it. The logic is a separate function that a test
+  can call without a server.
+- Every airport tool has a `title`, `readOnlyHint = true` and `openWorldHint = true`.
+- A successful result has short text for the model, and `structuredContent` that matches the tool's `outputSchema`.
+  `hello` is older than this rule and returns only text.
+- An error has only text and `isError = true`.
+
 ## Conventions
 
 - **Never print to stdout in stdio mode.** Stdout carries the MCP messages, and one stray line breaks the
   connection. No `print` or `println` (detekt fails the build on them); logs go to stderr. detekt can't see
   `System.out` or what a library writes, so check that a new library doesn't use stdout.
-- **Keep the API client apart from the MCP code**: the client knows HTTP and airportsapi.com, a tool knows its
-  input schema and how to word its result.
 - **Check tool input before using it**, above all before it becomes part of a URL.
 - **Expected failures are results**: a missing argument, an unknown code, a timeout or an API error returns
   `isError = true` with a message the model can explain. Never return a stack trace.
