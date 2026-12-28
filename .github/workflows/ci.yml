@@ -1,0 +1,57 @@
+name: CI
+
+# Pull requests are checked before the merge. The run on main checks the merged result and saves the Gradle cache,
+# because pull requests can only share a cache that was saved on main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to a pull request cancels its older run. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test, detekt
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Runs Gradle itself, matching gradle/gradle-daemon-jvm.properties. The code is compiled with JDK 21, which
+      # Gradle finds on the runner or downloads.
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      # Also checks that the Gradle wrapper is genuine. The basic cache is the open-source one; it is saved on main
+      # only and restored everywhere.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      # --continue reports test failures and detekt findings in the same run.
+      - name: Build, test and run detekt
+        run: ./gradlew build --continue
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 7

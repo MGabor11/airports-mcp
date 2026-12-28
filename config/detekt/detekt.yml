@@ -1,0 +1,11 @@
+# Differences from detekt's default rules (buildUponDefaultConfig = true in app/build.gradle.kts).
+
+style:
+  # Needs type information, so only the detektMain task reports it.
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - value: 'kotlin.io.print'
+        reason: 'Stdout carries the MCP messages. Log to stderr instead.'
+      - value: 'kotlin.io.println'
+        reason: 'Stdout carries the MCP messages. Log to stderr instead.'

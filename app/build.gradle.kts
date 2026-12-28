@@ -9,6 +9,9 @@ plugins {
     // Apply the org.jetbrains.kotlin.jvm Plugin to add support for Kotlin.
     alias(libs.plugins.kotlin.jvm)
 
+    // Apply detekt for static code analysis. It adds itself to the check task, so `build` runs it too.
+    alias(libs.plugins.detekt)
+
     // Apply the application plugin to add support for building a CLI application in Java.
     application
 }
@@ -41,6 +44,17 @@ java {
 application {
     // Define the main class for the application.
     mainClass = "org.example.AppKt"
+}
+
+detekt {
+    // Our file only holds the differences from detekt's default rules.
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+}
+
+tasks.check {
+    // The plain detekt task has no type information, so it skips rules such as ForbiddenMethodCall.
+    dependsOn("detektMain")
 }
 
 tasks.named<Test>("test") {
