@@ -188,6 +188,37 @@ class SearchAirportsToolTest {
         assertEquals(expectedSize, engine.requestHistory.single().url.parameters["page[size]"])
     }
 
+    @ParameterizedTest(name = "{0} of {1} characters is accepted")
+    @ArgumentsSource(AcceptedLengthArgumentsProvider::class)
+    fun `when argument is as short or as long as allowed then send it`(
+        argument: String,
+        length: Int,
+        expectedParameter: String,
+    ) = runTest {
+        // Given
+        val engine = engineAnswering(savedResponse(FIRST_PAGE))
+        val expectedValue = "A".repeat(length)
+
+        // When
+        callTool(engine, hungary + (argument to JsonPrimitive(expectedValue)))
+
+        // Then
+        assertEquals(expectedValue, engine.requestHistory.single().url.parameters[expectedParameter])
+    }
+
+    @Test
+    fun `when region code is as long as allowed then request it`() = runTest {
+        // Given
+        val engine = engineAnswering(savedResponse(FIRST_PAGE))
+        val longestRegion = "HU-" + "A".repeat(10)
+
+        // When
+        callTool(engine, arguments("region" to longestRegion))
+
+        // Then
+        assertEquals("/api/regions/$longestRegion/airports", engine.requestHistory.single().url.encodedPath)
+    }
+
     @ParameterizedTest(name = "arguments {0} are refused")
     @ArgumentsSource(InvalidSearchArgumentsProvider::class)
     fun `when arguments are invalid then explain it without a request`(
@@ -326,12 +357,28 @@ class ValidLimitArgumentsProvider : ArgumentsProvider {
     )
 }
 
+class AcceptedLengthArgumentsProvider : ArgumentsProvider {
+
+    override fun provideArguments(
+        parameters: ParameterDeclarations,
+        context: ExtensionContext,
+    ): Stream<out Arguments> = Stream.of(
+        Arguments.of("name", 2, "filter[name]"),
+        Arguments.of("name", 100, "filter[name]"),
+        Arguments.of("mainCode", 2, "filter[code]"),
+        Arguments.of("mainCode", 10, "filter[code]"),
+        Arguments.of("cursor", 1, "page[cursor]"),
+        Arguments.of("cursor", 1000, "page[cursor]"),
+    )
+}
+
 class InvalidSearchArgumentsProvider : ArgumentsProvider {
 
     private val noFilter =
         "At least one of these arguments is required: name, mainCode, type, country, region."
     private val badName = """The "name" argument must be 2 to 100 characters without a comma, because """ +
         """airportsapi.com reads a comma as "or"."""
+    private val badMainCode = "The \"mainCode\" argument must be 2 to 10 letters, digits or hyphens."
     private val badCountry = "The \"country\" argument must be an ISO code of two letters, for example HU."
     private val badRegion = "The \"region\" argument must be an ISO 3166-2 code, for example HU-BU."
     private val badLimit = "The \"limit\" argument must be a whole number from 1 to 100."
@@ -349,10 +396,9 @@ class InvalidSearchArgumentsProvider : ArgumentsProvider {
         Arguments.of(arguments("name" to ""), badName),
         Arguments.of(arguments("name" to "a".repeat(101)), badName),
         Arguments.of(arguments("name" to "Orly\nParis"), badName),
-        Arguments.of(
-            arguments("mainCode" to "LH/BP"),
-            "The \"mainCode\" argument must be 2 to 10 letters, digits or hyphens.",
-        ),
+        Arguments.of(arguments("mainCode" to "LH/BP"), badMainCode),
+        Arguments.of(arguments("mainCode" to "A"), badMainCode),
+        Arguments.of(arguments("mainCode" to "A".repeat(11)), badMainCode),
         Arguments.of(
             arguments("type" to "large"),
             "The \"type\" argument must be one of large_airport, medium_airport, small_airport, heliport, " +
@@ -363,6 +409,7 @@ class InvalidSearchArgumentsProvider : ArgumentsProvider {
         Arguments.of(JsonObject(mapOf("country" to JsonPrimitive(36))), badCountry),
         Arguments.of(arguments("region" to "Budapest"), badRegion),
         Arguments.of(arguments("region" to "HU-../x"), badRegion),
+        Arguments.of(arguments("region" to "HU-" + "A".repeat(11)), badRegion),
         Arguments.of(
             arguments("country" to "AT", "region" to "HU-BU"),
             "The region HU-BU is not in the country AT. Correct one of them or leave it out.",
@@ -373,6 +420,7 @@ class InvalidSearchArgumentsProvider : ArgumentsProvider {
         Arguments.of(hungary + ("limit" to JsonPrimitive("30")), badLimit),
         Arguments.of(hungary + ("cursor" to JsonPrimitive("")), badCursor),
         Arguments.of(hungary + ("cursor" to JsonPrimitive("a b")), badCursor),
+        Arguments.of(hungary + ("cursor" to JsonPrimitive("A".repeat(1001))), badCursor),
         Arguments.of(arguments("country" to "Hungary", "cursor" to "a b"), "$badCountry\n$badCursor"),
     )
 }
