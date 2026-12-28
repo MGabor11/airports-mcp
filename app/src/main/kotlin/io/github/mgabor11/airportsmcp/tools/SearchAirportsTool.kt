@@ -26,19 +26,20 @@ private val airportTypes = listOf(
     "closed",
 )
 
-private val mainCodePattern = Regex("[A-Za-z0-9-]{2,10}")
+private val mainCodeLength = 2..10
+private val mainCodePattern = Regex("[A-Za-z0-9-]{${mainCodeLength.first},${mainCodeLength.last}}")
 
 private val searchAirportsInputSchema = ToolSchema(
     properties = buildJsonObject {
-        putProperty(
+        putText(
             NAME_ARGUMENT,
-            "string",
+            nameLength,
             "A part of the airport's name, for example Heathrow. Write accents as in the official name: Málaga, not " +
                 "Malaga. No commas.",
         )
-        putProperty(
+        putText(
             MAIN_CODE_ARGUMENT,
-            "string",
+            mainCodeLength,
             "A part of the main code at $SOURCE, which is usually the ICAO code, for example LHB. It does not match " +
                 "IATA codes: BUD finds YBUD in Australia, not Budapest.",
         )

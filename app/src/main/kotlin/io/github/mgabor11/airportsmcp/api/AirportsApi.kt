@@ -168,11 +168,12 @@ private fun HttpRequestBuilder.select(page: PageRequest) {
 private fun <D, T> PageResponse<D>.toResult(
     request: PageRequest,
     convert: (D, List<IncludedPlace>) -> T,
-): ApiResult<Page<T>> =
+): ApiResult<Page<T>> = when {
     // The API answers a cursor it can't read with the first page. Every later page has a previous one, so that tells
     // the two apart.
-    if (request.cursor != null && meta.previousCursor == null) {
-        ApiResult.InvalidCursor
-    } else {
-        ApiResult.Success(Page(items = data.map { convert(it, included) }, nextCursor = meta.nextCursor))
-    }
+    request.cursor != null && meta.previousCursor == null -> ApiResult.InvalidCursor
+    // The model is told to send this back, so it must not be able to carry any other text. Without it, the list would
+    // look complete, so the whole answer is of no use.
+    meta.nextCursor?.matches(cursorPattern) == false -> ApiResult.Unavailable
+    else -> ApiResult.Success(Page(items = data.map { convert(it, included) }, nextCursor = meta.nextCursor))
+}

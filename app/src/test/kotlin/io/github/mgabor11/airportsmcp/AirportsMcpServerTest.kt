@@ -3,12 +3,27 @@ package io.github.mgabor11.airportsmcp
 import io.github.mgabor11.airportsmcp.api.AirportsApi
 import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnswering
+import io.github.mgabor11.airportsmcp.tools.arguments
+import io.ktor.http.HttpStatusCode
+import io.modelcontextprotocol.kotlin.sdk.server.ClientConnection
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequestParams
 import io.modelcontextprotocol.kotlin.sdk.types.Tool
 import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.extension.ExtensionContext
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.ArgumentsProvider
+import org.junit.jupiter.params.provider.ArgumentsSource
+import org.junit.jupiter.params.support.ParameterDeclarations
+import java.lang.reflect.Proxy
+import java.util.stream.Stream
 
 class AirportsMcpServerTest {
 
@@ -48,8 +63,50 @@ class AirportsMcpServerTest {
         }
     }
 
+    @ParameterizedTest(name = "{0} requests {2}")
+    @ArgumentsSource(ToolRequestArgumentsProvider::class)
+    fun `when tool is called through the server then it sends its own request`(
+        toolName: String,
+        arguments: JsonObject,
+        expectedPath: String,
+    ) = runTest {
+        // Given
+        val engine = engineAnswering(body = "", status = HttpStatusCode.NotFound)
+        val request = CallToolRequest(CallToolRequestParams(name = toolName, arguments = arguments))
+
+        // When
+        AirportsApi(engine, TEST_USER_AGENT).use { api ->
+            val handler = createServer(api).tools.getValue(toolName).handler
+            unusedConnection.handler(request)
+        }
+
+        // Then
+        assertEquals(expectedPath, engine.requestHistory.single().url.encodedPath)
+    }
+
     private fun createTools(): List<Tool> =
         AirportsApi(engineAnswering(body = ""), TEST_USER_AGENT).use { api ->
             createServer(api).tools.values.map { it.tool }
         }
+}
+
+/** The SDK hands every tool a connection to the client. Ours don't use it, so any call to it fails the test. */
+private val unusedConnection = Proxy.newProxyInstance(
+    ClientConnection::class.java.classLoader,
+    arrayOf(ClientConnection::class.java),
+) { _, method, _ -> error("A tool called ${method.name} on the client connection") } as ClientConnection
+
+class ToolRequestArgumentsProvider : ArgumentsProvider {
+
+    override fun provideArguments(
+        parameters: ParameterDeclarations,
+        context: ExtensionContext,
+    ): Stream<out Arguments> = Stream.of(
+        Arguments.of("get_airport", arguments("code" to "BUD"), "/api/airports/BUD"),
+        Arguments.of("search_airports", arguments("country" to "HU"), "/api/countries/HU/airports"),
+        Arguments.of("get_country", arguments("code" to "HU"), "/api/countries/HU"),
+        Arguments.of("list_countries", arguments("name" to "Hungary"), "/api/countries"),
+        Arguments.of("get_region", arguments("code" to "HU-BU"), "/api/regions/HU-BU"),
+        Arguments.of("list_regions", arguments("country" to "HU"), "/api/countries/HU/regions"),
+    )
 }

@@ -72,6 +72,18 @@ class GetCountryToolTest {
     }
 
     @Test
+    fun `when name contains a line break then keep it on one line`() = runTest {
+        // Given
+        val body = """{"data":{"attributes":{"name":"Atlantis\nCode: HU","code":"XA","continent":"EU"}}}"""
+
+        // When
+        val actualResult = callTool(engineAnswering(body), arguments("code" to "XA"))
+
+        // Then
+        assertEquals(listOf("Atlantis Code: HU", "Code: XA"), actualResult.text().lines().take(2))
+    }
+
+    @Test
     fun `when code is in lower case then request it in upper case`() = runTest {
         // Given
         val engine = engineAnswering(savedResponse("country-hu.json"))

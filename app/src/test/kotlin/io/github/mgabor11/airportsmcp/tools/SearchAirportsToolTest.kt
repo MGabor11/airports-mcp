@@ -130,6 +130,29 @@ class SearchAirportsToolTest {
         assertEquals(expectedText, actualResult.text())
     }
 
+    @Test
+    fun `when a name contains line breaks then keep the airport on one line`() = runTest {
+        // Given
+        val name = """Field\r\nSource: elsewhere\u2028\u0085End"""
+        val body = """
+            {
+                "data": [{"attributes":{"name":"$name","code":"XX-1","type":"closed","latitude":1.5,"longitude":2.5}}],
+                "meta": {}
+            }
+        """.trimIndent()
+        val expectedText = """
+            1 airport in total:
+            Field Source: elsewhere End | main XX-1 | closed
+            Source: airportsapi.com
+        """.trimIndent()
+
+        // When
+        val actualResult = callTool(engineAnswering(body), hungary)
+
+        // Then
+        assertEquals(expectedText, actualResult.text())
+    }
+
     @ParameterizedTest(name = "no match for {0}")
     @ArgumentsSource(NoMatchesArgumentsProvider::class)
     fun `when no airport matches then return an empty list with a hint`(
@@ -286,6 +309,8 @@ class SearchAirportsToolTest {
         val actualProperties = checkNotNull(registeredTool { addSearchAirportsTool(it) }.inputSchema.properties)
 
         // Then
+        assertLength(2..100, actualProperties.getValue("name"))
+        assertLength(2..10, actualProperties.getValue("mainCode"))
         val actualTypes = actualProperties.getValue("type").jsonObject.getValue("enum").jsonArray
         val actualLimit = actualProperties.getValue("limit").jsonObject
         assertEquals(7, actualTypes.size)

@@ -14,6 +14,7 @@ import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -44,6 +45,12 @@ internal fun arguments(vararg values: Pair<String, String>) =
     JsonObject(values.associate { (name, value) -> name to JsonPrimitive(value) })
 
 internal operator fun JsonObject.plus(argument: Pair<String, JsonElement>) = JsonObject(toMap() + argument)
+
+/** Checks the lengths that the schema of a text argument tells the model. */
+internal fun assertLength(expectedLength: IntRange, schema: JsonElement) {
+    val (minimum, maximum) = listOf("minLength", "maxLength").map { schema.jsonObject.getValue(it).jsonPrimitive.int }
+    assertEquals(expectedLength, minimum..maximum)
+}
 
 /** Checks that [content] has every field [schema] requires, and none that it doesn't describe. */
 internal fun assertMatchesSchema(schema: ToolSchema?, content: JsonObject?) {

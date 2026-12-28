@@ -47,7 +47,7 @@ internal suspend fun getRegion(api: AirportsApi, arguments: JsonObject?): CallTo
     val code = reader.requiredRegion(CODE_ARGUMENT) ?: return checkNotNull(reader.error())
 
     return when (val result = api.findRegion(code)) {
-        is ApiResult.Success -> successResult(result.value.toText(), result.value.toStructuredContent())
+        is ApiResult.Success -> successResult(result.value.toLines(), result.value.toStructuredContent())
         is ApiResult.Failure -> result.toToolResult(
             notFound = regionNotFound(code),
             notProven = "This says nothing about whether the code $code exists.",
@@ -55,12 +55,12 @@ internal suspend fun getRegion(api: AirportsApi, arguments: JsonObject?): CallTo
     }
 }
 
-private fun Region.toText(): String = listOfNotNull(
+private fun Region.toLines(): List<String> = listOfNotNull(
     name,
     "Code: $code",
     country?.let { "Country: ${it.name} (${it.code})" },
     "Source: $SOURCE",
-).joinToString("\n")
+)
 
 private fun Region.toStructuredContent(): JsonObject = buildJsonObject {
     putRegion(this@toStructuredContent)

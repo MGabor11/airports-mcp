@@ -166,7 +166,9 @@ class ListRegionsToolTest {
         val actualSchema = registeredTool { addListRegionsTool(it) }.inputSchema
 
         // Then
-        assertEquals(setOf("country", "name", "limit", "cursor"), actualSchema.properties?.keys)
+        val actualProperties = checkNotNull(actualSchema.properties)
+        assertEquals(setOf("country", "name", "limit", "cursor"), actualProperties.keys)
+        assertLength(2..100, actualProperties.getValue("name"))
         assertTrue(actualSchema.required.isNullOrEmpty())
     }
 

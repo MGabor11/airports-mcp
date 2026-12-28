@@ -50,7 +50,7 @@ internal suspend fun getCountry(api: AirportsApi, arguments: JsonObject?): CallT
     val code = reader.requiredCountry(CODE_ARGUMENT) ?: return checkNotNull(reader.error())
 
     return when (val result = api.findCountry(code)) {
-        is ApiResult.Success -> successResult(result.value.toText(), result.value.toStructuredContent())
+        is ApiResult.Success -> successResult(result.value.toLines(), result.value.toStructuredContent())
         is ApiResult.Failure -> result.toToolResult(
             notFound = countryNotFound(code),
             notProven = "This says nothing about whether the code $code exists.",
@@ -58,12 +58,12 @@ internal suspend fun getCountry(api: AirportsApi, arguments: JsonObject?): CallT
     }
 }
 
-private fun Country.toText(): String = listOf(
+private fun Country.toLines(): List<String> = listOf(
     name,
     "Code: $code",
     "Continent: ${continentText()}",
     "Source: $SOURCE",
-).joinToString("\n")
+)
 
 private fun Country.toStructuredContent(): JsonObject = buildJsonObject {
     putCountry(this@toStructuredContent)

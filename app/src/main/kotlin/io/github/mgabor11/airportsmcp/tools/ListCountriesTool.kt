@@ -14,9 +14,9 @@ private const val CONTINENT_ARGUMENT = "continent"
 
 private val listCountriesInputSchema = ToolSchema(
     properties = buildJsonObject {
-        putProperty(
+        putText(
             NAME_ARGUMENT,
-            "string",
+            nameLength,
             "A part of the country's name in English, for example Turkey. Other spellings, such as Türkiye, find " +
                 "nothing. No commas.",
         )

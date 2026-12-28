@@ -14,6 +14,16 @@ internal fun JsonObjectBuilder.putProperty(name: String, type: String, descripti
     }
 }
 
+/** A text argument with a limited [length]. */
+internal fun JsonObjectBuilder.putText(name: String, length: IntRange, description: String) {
+    putJsonObject(name) {
+        put("type", "string")
+        put("minLength", length.first)
+        put("maxLength", length.last)
+        put("description", description)
+    }
+}
+
 /** A text that has to be one of [choices]. The model sees them all, so it doesn't have to guess. */
 internal fun JsonObjectBuilder.putChoice(name: String, choices: List<String>, description: String) {
     putJsonObject(name) {

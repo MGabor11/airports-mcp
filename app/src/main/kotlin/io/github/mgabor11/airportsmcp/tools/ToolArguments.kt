@@ -1,6 +1,7 @@
 package io.github.mgabor11.airportsmcp.tools
 
 import io.github.mgabor11.airportsmcp.api.PageRequest
+import io.github.mgabor11.airportsmcp.api.cursorPattern
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.error
 import kotlinx.serialization.json.JsonElement
@@ -17,16 +18,15 @@ internal const val CURSOR_ARGUMENT = "cursor"
 internal const val DEFAULT_LIMIT = 30
 internal const val MAX_LIMIT = 100
 
-private val namePattern = Regex("[^,\\p{Cntrl}]{2,100}")
+/** Also part of the input schemas, so that the model knows the limits before it calls a tool. */
+internal val nameLength = 2..100
+private val namePattern = Regex("[^,\\p{Cntrl}]{${nameLength.first},${nameLength.last}}")
 private val countryPattern = Regex("[A-Za-z]{2}")
 private const val COUNTRY_RULE = "an ISO code of two letters, for example HU"
 
 /** Mostly like HU-BU, but the API also has codes such as GB-U-A for airports without a known region. */
 private val regionPattern = Regex("[A-Za-z]{2}-[A-Za-z0-9-]{1,10}")
 private const val REGION_RULE = "an ISO 3166-2 code, for example HU-BU"
-
-/** The characters the API builds a cursor from. What it means is the API's business. */
-private val cursorPattern = Regex("[A-Za-z0-9_=-]{1,1000}")
 
 /**
  * Reads and checks the arguments of one tool call. It remembers every problem instead of stopping at the first, so the

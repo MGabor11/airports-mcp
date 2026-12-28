@@ -72,7 +72,7 @@ internal suspend fun getAirport(api: AirportsApi, arguments: JsonObject?): CallT
     if (code == null) return checkNotNull(reader.error())
 
     return when (val result = api.findAirport(code)) {
-        is ApiResult.Success -> successResult(result.value.toText(), result.value.toStructuredContent())
+        is ApiResult.Success -> successResult(result.value.toLines(), result.value.toStructuredContent())
         is ApiResult.Failure -> result.toToolResult(
             notFound = "$SOURCE has no airport under the code $code. It finds airports by IATA code or by its own " +
                 "main code, which is usually the ICAO code, so the airport may still exist under another code. City " +
@@ -82,7 +82,7 @@ internal suspend fun getAirport(api: AirportsApi, arguments: JsonObject?): CallT
     }
 }
 
-private fun Airport.toText(): String {
+private fun Airport.toLines(): List<String> {
     val codes = listOfNotNull(
         "main $code",
         iataCode?.let { "IATA $it" },
@@ -99,7 +99,7 @@ private fun Airport.toText(): String {
         country?.let { "Country: ${it.name} (${it.code})" },
         region?.let { "Region: ${it.name} (${it.code})" },
         "Source: $SOURCE",
-    ).joinToString("\n")
+    )
 }
 
 /** Avoids the 1.0E-4 notation that a coordinate close to zero would get. */

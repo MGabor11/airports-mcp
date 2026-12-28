@@ -17,9 +17,9 @@ private val listRegionsInputSchema = ToolSchema(
             "string",
             "The country's ISO 3166-1 code of two letters, for example HU for Hungary or GB for the United Kingdom.",
         )
-        putProperty(
+        putText(
             NAME_ARGUMENT,
-            "string",
+            nameLength,
             "A part of the region's name, usually in English, for example Bavaria. Other spellings, such as Bayern, " +
                 "find nothing. No commas.",
         )

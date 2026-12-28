@@ -15,9 +15,17 @@ import kotlinx.serialization.json.putJsonArray
 
 internal const val SOURCE = "airportsapi.com"
 
-/** CallToolResult.success() has no parameter for structured content. */
-internal fun successResult(text: String, structuredContent: JsonObject) = CallToolResult(
-    content = listOf(TextContent(text)),
+/** Every kind of line break, and the other control characters. */
+private val lineBreaks = Regex("""[\p{Cc}\p{Zl}\p{Zp}]+""")
+
+/**
+ * A result with the text in [lines]. Names come from the API, so a line break in one is replaced. Otherwise it could
+ * pass for a line of ours, such as another airport or the source.
+ *
+ * CallToolResult.success() has no parameter for structured content.
+ */
+internal fun successResult(lines: List<String>, structuredContent: JsonObject) = CallToolResult(
+    content = listOf(TextContent(lines.joinToString("\n") { it.replace(lineBreaks, " ") })),
     isError = false,
     structuredContent = structuredContent,
 )
@@ -91,7 +99,7 @@ internal fun <T> Page<T>.toToolResult(
         nextCursor?.let { put("nextCursor", it) }
         put("source", SOURCE)
     }
-    return successResult(lines.joinToString("\n"), structuredContent)
+    return successResult(lines, structuredContent)
 }
 
 /** For a list without a code in its path, so it can only be missing if the API changed. */

@@ -169,6 +169,7 @@ class ListCountriesToolTest {
         // Then
         val actualProperties = checkNotNull(actualSchema.properties)
         assertEquals(setOf("name", "continent", "limit", "cursor"), actualProperties.keys)
+        assertLength(2..100, actualProperties.getValue("name"))
         assertEquals(JsonArray(expectedContinents), actualProperties.getValue("continent").jsonObject["enum"])
         assertTrue(actualSchema.required.isNullOrEmpty())
     }
