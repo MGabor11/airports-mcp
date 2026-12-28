@@ -28,9 +28,6 @@ private val airportTypes = listOf(
 
 private val mainCodePattern = Regex("[A-Za-z0-9-]{2,10}")
 
-/** Mostly like HU-BU, but the API also has codes such as GB-U-A for airports without a known region. */
-private val regionPattern = Regex("[A-Za-z]{2}-[A-Za-z0-9-]{1,10}")
-
 private val searchAirportsInputSchema = ToolSchema(
     properties = buildJsonObject {
         putProperty(
@@ -132,8 +129,7 @@ private fun ToolArguments.readFilter(): AirportFilter {
         mainCode = optionalText(MAIN_CODE_ARGUMENT, mainCodePattern, "2 to 10 letters, digits or hyphens")?.uppercase(),
         type = optionalChoice(TYPE_ARGUMENT, airportTypes),
         country = optionalCountry(COUNTRY_ARGUMENT),
-        // The API only knows it in upper case, like the country.
-        region = optionalText(REGION_ARGUMENT, regionPattern, "an ISO 3166-2 code, for example HU-BU")?.uppercase(),
+        region = optionalRegion(REGION_ARGUMENT),
     )
     // Without a filter, the list would be every airport in the world.
     check(filter != AirportFilter()) {
@@ -150,12 +146,13 @@ private fun ToolArguments.readFilter(): AirportFilter {
 private fun AirportFilter.explainNoMatches(): String = listOfNotNull(
     "No airport matches all of these filters.",
     name?.let { "The name must be a part of the official name, with its accents: Málaga, not Malaga." },
+    accentHint(name),
     mainCode?.let { "The main code is not the IATA code. For an IATA code, use get_airport." },
 ).joinToString(" ")
 
 /** Only the path can lead to nothing, and the filters in the path are the region or else the country. */
 private fun AirportFilter.explainNotFound(): String = when {
-    region != null -> "$SOURCE has no region under the code $region. It uses ISO 3166-2 codes, for example HU-BU."
+    region != null -> regionNotFound(region)
     country != null -> countryNotFound(country)
     else -> listNotFound(airportList)
 }

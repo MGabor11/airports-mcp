@@ -15,7 +15,14 @@ class AirportsMcpServerTest {
     @Test
     fun `when server is created then it offers every tool`() {
         // Given
-        val expectedNames = setOf("get_airport", "search_airports", "get_country", "list_countries")
+        val expectedNames = setOf(
+            "get_airport",
+            "search_airports",
+            "get_country",
+            "list_countries",
+            "get_region",
+            "list_regions",
+        )
 
         // When
         val actualTools = createTools()

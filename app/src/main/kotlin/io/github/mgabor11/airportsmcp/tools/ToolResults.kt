@@ -43,6 +43,17 @@ internal fun countryNotFound(code: String): String =
     "$SOURCE has no country under the code $code. It uses ISO 3166-1 codes of two letters, for example HU, or GB " +
         "for the United Kingdom."
 
+internal fun regionNotFound(code: String): String =
+    "$SOURCE has no region under the code $code. It uses ISO 3166-2 codes, for example HU-BU."
+
+/** A word that starts with an accented letter, which the official name most likely has as a capital. */
+private val accentedStart = Regex("""(?<!\p{L})[\p{L}&&[^\p{ASCII}]]""")
+
+/** How to search around a bug of the API, or null if the [name] isn't affected. */
+internal fun accentHint(name: String?): String? = name?.takeIf { accentedStart.containsMatchIn(it) }?.let {
+    "$SOURCE can't find a capital letter with an accent, so search for the part after it: rebro for Örebro."
+}
+
 /** How a tool writes the items of its lists. */
 internal class ListFormat<T>(
     private val singular: String,

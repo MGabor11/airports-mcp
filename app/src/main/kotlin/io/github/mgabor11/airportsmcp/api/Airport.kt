@@ -20,7 +20,10 @@ internal data class Airport(
 
 /** What to search airports by. An airport has to match everything that isn't null. */
 internal data class AirportFilter(
-    /** Any part of the name. The API ignores upper and lower case, but not accents, and reads a comma as "or". */
+    /**
+     * Any part of the name. The API ignores upper and lower case, but not accents, and reads a comma as "or". It never
+     * finds a capital letter with an accent: only "rebro" finds Örebro.
+     */
     val name: String? = null,
     /** Any part of [Airport.code]. The API doesn't look at the other codes. */
     val mainCode: String? = null,

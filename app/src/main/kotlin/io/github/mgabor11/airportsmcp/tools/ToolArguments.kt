@@ -21,6 +21,10 @@ private val namePattern = Regex("[^,\\p{Cntrl}]{2,100}")
 private val countryPattern = Regex("[A-Za-z]{2}")
 private const val COUNTRY_RULE = "an ISO code of two letters, for example HU"
 
+/** Mostly like HU-BU, but the API also has codes such as GB-U-A for airports without a known region. */
+private val regionPattern = Regex("[A-Za-z]{2}-[A-Za-z0-9-]{1,10}")
+private const val REGION_RULE = "an ISO 3166-2 code, for example HU-BU"
+
 /** The characters the API builds a cursor from. What it means is the API's business. */
 private val cursorPattern = Regex("[A-Za-z0-9_=-]{1,1000}")
 
@@ -89,3 +93,11 @@ internal fun ToolArguments.requiredCountry(name: String): String? =
 /** In upper case, the only form the API knows. */
 internal fun ToolArguments.optionalCountry(name: String): String? =
     optionalText(name, countryPattern, COUNTRY_RULE)?.uppercase()
+
+/** In upper case, the only form the API knows. */
+internal fun ToolArguments.requiredRegion(name: String): String? =
+    requiredText(name, regionPattern, REGION_RULE)?.uppercase()
+
+/** In upper case, the only form the API knows. */
+internal fun ToolArguments.optionalRegion(name: String): String? =
+    optionalText(name, regionPattern, REGION_RULE)?.uppercase()

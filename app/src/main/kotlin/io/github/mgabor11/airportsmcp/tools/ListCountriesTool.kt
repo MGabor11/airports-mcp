@@ -70,7 +70,8 @@ internal suspend fun listCountries(api: AirportsApi, arguments: JsonObject?): Ca
     }
 }
 
-private fun explainNoMatches(name: String?): String {
-    val text = "No country matches all of these filters."
-    return if (name == null) text else "$text Each country has only one name here, in English: Turkey, not Türkiye."
-}
+private fun explainNoMatches(name: String?): String = listOfNotNull(
+    "No country matches all of these filters.",
+    name?.let { "Each country has only one name here, in English: Turkey, not Türkiye." },
+    accentHint(name),
+).joinToString(" ")

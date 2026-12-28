@@ -3,7 +3,9 @@ package io.github.mgabor11.airportsmcp
 import io.github.mgabor11.airportsmcp.api.AirportsApi
 import io.github.mgabor11.airportsmcp.tools.addGetAirportTool
 import io.github.mgabor11.airportsmcp.tools.addGetCountryTool
+import io.github.mgabor11.airportsmcp.tools.addGetRegionTool
 import io.github.mgabor11.airportsmcp.tools.addListCountriesTool
+import io.github.mgabor11.airportsmcp.tools.addListRegionsTool
 import io.github.mgabor11.airportsmcp.tools.addSearchAirportsTool
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
@@ -25,5 +27,7 @@ internal fun createServer(api: AirportsApi): Server {
     server.addSearchAirportsTool(api)
     server.addGetCountryTool(api)
     server.addListCountriesTool(api)
+    server.addGetRegionTool(api)
+    server.addListRegionsTool(api)
     return server
 }

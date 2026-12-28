@@ -295,6 +295,17 @@ class NoMatchesArgumentsProvider : ArgumentsProvider {
                 "accents: Málaga, not Malaga.",
         ),
         Arguments.of(
+            arguments("name" to "Málaga"),
+            "No airport matches all of these filters. The name must be a part of the official name, with its " +
+                "accents: Málaga, not Malaga.",
+        ),
+        Arguments.of(
+            arguments("name" to "Örebro"),
+            "No airport matches all of these filters. The name must be a part of the official name, with its " +
+                "accents: Málaga, not Malaga. airportsapi.com can't find a capital letter with an accent, so search " +
+                "for the part after it: rebro for Örebro.",
+        ),
+        Arguments.of(
             arguments("mainCode" to "BUD"),
             "No airport matches all of these filters. The main code is not the IATA code. For an IATA code, use " +
                 "get_airport.",

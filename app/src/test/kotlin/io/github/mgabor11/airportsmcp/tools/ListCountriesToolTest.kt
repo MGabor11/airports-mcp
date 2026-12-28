@@ -195,6 +195,12 @@ class NoCountryArgumentsProvider : ArgumentsProvider {
             "No country matches all of these filters. Each country has only one name here, in English: Turkey, not " +
                 "Türkiye.",
         ),
+        Arguments.of(
+            arguments("name" to "Åland"),
+            "No country matches all of these filters. Each country has only one name here, in English: Turkey, not " +
+                "Türkiye. airportsapi.com can't find a capital letter with an accent, so search for the part after " +
+                "it: rebro for Örebro.",
+        ),
     )
 }
 

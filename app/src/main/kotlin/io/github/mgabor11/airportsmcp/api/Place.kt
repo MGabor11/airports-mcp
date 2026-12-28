@@ -12,7 +12,7 @@ internal data class Country(
 )
 
 internal data class Region(
-    /** Starts with the country's code, for example `HU-BU`. */
+    /** The ISO 3166-2 code, for example `HU-BU`. */
     val code: String,
     val name: String,
     val country: Place?,
