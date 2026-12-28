@@ -30,8 +30,11 @@ dependencies {
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-    // This dependency is used by the application.
-    implementation(libs.guava)
+    // The MCP server. It also brings in coroutines, kotlinx.serialization and kotlinx-io.
+    implementation(libs.mcp.kotlin.sdk.server)
+
+    // Writes the SDK's logs to stderr. Stdout carries the MCP messages.
+    runtimeOnly(libs.slf4j.simple)
 }
 
 // Apply a specific Java toolchain to ease working on different environments.
