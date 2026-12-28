@@ -10,6 +10,8 @@ class App {
         }
 }
 
+// Temporary: AIR-004 replaces this starter app, and the suppression goes with it.
+@Suppress("ForbiddenMethodCall")
 fun main() {
     println(App().greeting)
 }

@@ -8,24 +8,31 @@ An MCP server in Kotlin/JVM that lets an AI assistant look up airports, countrie
 [airportsapi.com](https://airportsapi.com). It is also a learning project: the user writes much of the code by
 hand, so explain the why, and don't implement more than was asked.
 
-**Current state**: the Gradle starter app (`app/`, package `org.example`). The server, its tools, CI and hosting
-arrive ticket by ticket; the GitHub issues are the roadmap. Check the code before assuming something exists.
+**Current state**: the Gradle starter app (`app/`, package `org.example`). The server, its tools and hosting arrive
+ticket by ticket; the GitHub issues are the roadmap. Check the code before assuming something exists.
 
 ## Commands
 
 ```bash
-./gradlew build                                   # compile and test; run before every PR
+./gradlew build                                   # compile, test and run detekt; run before every PR
 ./gradlew test --tests "org.example.AppTest"      # one test class
+./gradlew detektMain                              # only detekt on the main code, all rules included
 ./gradlew run                                     # run the app
 ```
 
 Gradle itself runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`); the code is compiled with the JDK 21
 toolchain (`app/build.gradle.kts`). Gradle downloads either one if it is missing.
 
+CI (`.github/workflows/ci.yml`) runs `./gradlew build --continue` on every pull request and on `main`. A failed run
+has the test and detekt reports as a download. detekt uses its default rules plus `config/detekt/detekt.yml`. Fix a
+finding instead of adding a baseline; use `@Suppress` only with a reason. detekt is a pre-release that has to match
+the Kotlin version, so update the two together.
+
 ## Conventions
 
 - **Never print to stdout in stdio mode.** Stdout carries the MCP messages, and one stray line breaks the
-  connection. No `println`; logs go to stderr. Check that a new library doesn't write to stdout either.
+  connection. No `print` or `println` (detekt fails the build on them); logs go to stderr. detekt can't see
+  `System.out` or what a library writes, so check that a new library doesn't use stdout.
 - **Keep the API client apart from the MCP code**: the client knows HTTP and airportsapi.com, a tool knows its
   input schema and how to word its result.
 - **Check tool input before using it**, above all before it becomes part of a URL.
