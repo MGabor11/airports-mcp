@@ -8,15 +8,15 @@ An MCP server in Kotlin/JVM that lets an AI assistant look up airports, countrie
 [airportsapi.com](https://airportsapi.com). It is also a learning project: the user writes much of the code by
 hand, so explain the why, and don't implement more than was asked.
 
-**Current state**: a stdio MCP server with one `hello` tool (`app/`, package `io.github.mgabor11.airportsmcp`). The
-airport tools and hosting arrive ticket by ticket; the GitHub issues are the roadmap. Check the code before assuming
-something exists.
+**Current state**: a stdio MCP server with one `get_airport` tool (`app/`, package
+`io.github.mgabor11.airportsmcp`). The other tools and hosting arrive ticket by ticket; the GitHub issues are the
+roadmap. Check the code before assuming something exists.
 
 ## Commands
 
 ```bash
 ./gradlew build                                   # compile, test and run detekt; run before every PR
-./gradlew test --tests "*.HelloToolTest"          # one test class
+./gradlew test --tests "*.GetAirportToolTest"     # one test class
 ./gradlew detektMain                              # only detekt on the main code, all rules included
 ./gradlew installDist                             # build the server; start it with app/build/install/app/bin/app
 ```
@@ -39,8 +39,8 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
 | `AirportsMcpServer.kt` | Server info, capabilities, list of tools | exists |
 | `transport/StdioTransport.kt` | Serve one local client | exists |
 | `transport/HttpTransport.kt` | Serve remote clients | AIR-011 |
-| `tools/<Name>Tool.kt` | One tool: schema, input checks, wording of the result | `hello` exists |
-| `api/AirportsApi.kt` and its models | HTTP and airportsapi.com, no MCP types | AIR-005 |
+| `tools/<Name>Tool.kt` | One tool: schema, input checks, wording of the result | `get_airport` exists |
+| `api/AirportsApi.kt` and its models | HTTP and airportsapi.com, no MCP types | exists |
 
 `tools` may use `api`, but `api` never uses `tools` or the MCP SDK. Create a package only when it gets its first file.
 
@@ -50,7 +50,6 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
   can call without a server.
 - Every airport tool has a `title`, `readOnlyHint = true` and `openWorldHint = true`.
 - A successful result has short text for the model, and `structuredContent` that matches the tool's `outputSchema`.
-  `hello` is older than this rule and returns only text.
 - An error has only text and `isError = true`.
 
 ## Conventions

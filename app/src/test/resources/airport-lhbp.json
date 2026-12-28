@@ -1,0 +1,66 @@
+{
+    "data": {
+        "id": "LHBP",
+        "type": "airports",
+        "attributes": {
+            "name": "Budapest Liszt Ferenc International Airport",
+            "code": "LHBP",
+            "type": "large_airport",
+            "latitude": 47.43018,
+            "longitude": 19.262393,
+            "elevation": 495,
+            "gps_code": "LHBP",
+            "icao_code": "LHBP",
+            "iata_code": "BUD",
+            "local_code": null
+        },
+        "relationships": {
+            "country": {
+                "data": {
+                    "type": "countries",
+                    "id": "HU"
+                }
+            },
+            "region": {
+                "data": {
+                    "type": "regions",
+                    "id": "HU-BU"
+                }
+            }
+        },
+        "links": {
+            "self": {
+                "href": "https://airportsapi.com/api/airports/44064"
+            }
+        }
+    },
+    "included": [
+        {
+            "id": "HU",
+            "type": "countries",
+            "attributes": {
+                "name": "Hungary",
+                "code": "HU",
+                "continent": "EU"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/countries/HU"
+                }
+            }
+        },
+        {
+            "id": "HU-BU",
+            "type": "regions",
+            "attributes": {
+                "name": "Budapest (capital city)",
+                "code": "HU-BU"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/regions/HU-BU"
+                }
+            }
+        }
+    ]
+}
