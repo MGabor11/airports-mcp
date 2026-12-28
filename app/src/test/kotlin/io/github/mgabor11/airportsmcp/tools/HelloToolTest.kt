@@ -1,4 +1,4 @@
-package io.github.mgabor11.airportsmcp
+package io.github.mgabor11.airportsmcp.tools
 
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
