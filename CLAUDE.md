@@ -8,9 +8,9 @@ An MCP server in Kotlin/JVM that lets an AI assistant look up airports, countrie
 [airportsapi.com](https://airportsapi.com). It is also a learning project: the user writes much of the code by
 hand, so explain the why, and don't implement more than was asked.
 
-**Current state**: a stdio MCP server with one `get_airport` tool (`app/`, package
-`io.github.mgabor11.airportsmcp`). The other tools and hosting arrive ticket by ticket; the GitHub issues are the
-roadmap. Check the code before assuming something exists.
+**Current state**: a stdio MCP server (`app/`, package `io.github.mgabor11.airportsmcp`) with six tools:
+`get_airport`, `search_airports`, `get_country`, `list_countries`, `get_region` and `list_regions`. More tools and
+hosting arrive ticket by ticket; the GitHub issues are the roadmap. Check the code before assuming something exists.
 
 ## Commands
 
@@ -39,7 +39,9 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
 | `AirportsMcpServer.kt` | Server info, capabilities, list of tools | exists |
 | `transport/StdioTransport.kt` | Serve one local client | exists |
 | `transport/HttpTransport.kt` | Serve remote clients | AIR-011 |
-| `tools/<Name>Tool.kt` | One tool: schema, input checks, wording of the result | `get_airport` exists |
+| `tools/<Name>Tool.kt` | One tool: schema, input checks, wording of the result | six exist |
+| `tools/ToolArguments.kt`, `ToolSchemas.kt`, `ToolResults.kt` | Shared: input checks, schemas, lists, errors | exists |
+| `tools/CountryFormat.kt`, `RegionFormat.kt` | How a country or region looks in a result | exists |
 | `api/AirportsApi.kt` and its models | HTTP and airportsapi.com, no MCP types | exists |
 
 `tools` may use `api`, but `api` never uses `tools` or the MCP SDK. Create a package only when it gets its first file.
@@ -51,6 +53,19 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
 - Every airport tool has a `title`, `readOnlyHint = true` and `openWorldHint = true`.
 - A successful result has short text for the model, and `structuredContent` that matches the tool's `outputSchema`.
 - An error has only text and `isError = true`.
+- A list tool takes `limit` (1 to 100, default 30) and `cursor`, and returns `nextCursor` if there is more. No matches
+  is a success with an empty list and a hint, not an error.
+
+## Quirks of airportsapi.com
+
+Its documentation doesn't mention these. They were found by trying in December 2026.
+
+- `filter[country_id]` and `filter[region_id]` find nothing when given an ISO code. Use the path instead, such as
+  `/countries/HU/airports`. Codes in a path must be in upper case.
+- A cursor it can't read gives the first page with status 200, so `AirportsApi` checks for `prev_cursor`.
+- `filter[code]` matches a part of the main code, never the IATA code.
+- A comma in a filter means "or".
+- The name filter respects accents, and never finds a capital letter with an accent (`rebro` finds Örebro).
 
 ## Conventions
 
