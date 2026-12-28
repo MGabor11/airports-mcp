@@ -15,3 +15,7 @@ class App {
 fun main() {
     println(App().greeting)
 }
+
+fun forbiddenOnPurpose() {
+    println("detekt must turn CI red")
+}
