@@ -1,19 +1,23 @@
 package io.github.mgabor11.airportsmcp
 
-import io.github.mgabor11.airportsmcp.tools.addHelloTool
+import io.github.mgabor11.airportsmcp.api.AirportsApi
+import io.github.mgabor11.airportsmcp.tools.addGetAirportTool
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 
+internal const val SERVER_NAME = "airports-mcp"
+internal const val SERVER_VERSION = "0.1.0"
+
 /** The server with all its tools. It knows nothing about transports, so each of them can serve the same one. */
-internal fun createServer(): Server {
+internal fun createServer(api: AirportsApi): Server {
     val server = Server(
-        serverInfo = Implementation(name = "airports-mcp", version = "0.1.0"),
+        serverInfo = Implementation(name = SERVER_NAME, version = SERVER_VERSION),
         options = ServerOptions(
             capabilities = ServerCapabilities(tools = ServerCapabilities.Tools()),
         ),
     )
-    server.addHelloTool()
+    server.addGetAirportTool(api)
     return server
 }

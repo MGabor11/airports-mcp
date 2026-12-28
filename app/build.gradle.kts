@@ -9,6 +9,9 @@ plugins {
     // Apply the org.jetbrains.kotlin.jvm Plugin to add support for Kotlin.
     alias(libs.plugins.kotlin.jvm)
 
+    // Generates the code that reads API responses into @Serializable classes.
+    alias(libs.plugins.kotlin.serialization)
+
     // Apply detekt for static code analysis. It adds itself to the check task, so `build` runs it too.
     alias(libs.plugins.detekt)
 
@@ -27,11 +30,19 @@ dependencies {
 
     // Use the JUnit 5 integration.
     testImplementation(libs.junit.jupiter.engine)
+    testImplementation(libs.junit.jupiter.params)
+
+    // Test suspending code, and the API client without a network.
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
     // The MCP server. It also brings in coroutines, kotlinx.serialization and kotlinx-io.
     implementation(libs.mcp.kotlin.sdk.server)
+
+    // Calls airportsapi.com with the HTTP client of the JDK.
+    implementation(libs.ktor.client.java)
 
     // Writes the SDK's logs to stderr. Stdout carries the MCP messages.
     runtimeOnly(libs.slf4j.simple)

@@ -1,0 +1,66 @@
+{
+    "data": {
+        "id": "AU-0001",
+        "type": "airports",
+        "attributes": {
+            "name": "Hopetoun Airfield",
+            "code": "AU-0001",
+            "type": "closed",
+            "latitude": -33.90850067138672,
+            "longitude": 120.14700317382812,
+            "elevation": null,
+            "gps_code": null,
+            "icao_code": null,
+            "iata_code": null,
+            "local_code": null
+        },
+        "relationships": {
+            "country": {
+                "data": {
+                    "type": "countries",
+                    "id": "AU"
+                }
+            },
+            "region": {
+                "data": {
+                    "type": "regions",
+                    "id": "AU-WA"
+                }
+            }
+        },
+        "links": {
+            "self": {
+                "href": "https://airportsapi.com/api/airports/11162"
+            }
+        }
+    },
+    "included": [
+        {
+            "id": "AU",
+            "type": "countries",
+            "attributes": {
+                "name": "Australia",
+                "code": "AU",
+                "continent": "OC"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/countries/AU"
+                }
+            }
+        },
+        {
+            "id": "AU-WA",
+            "type": "regions",
+            "attributes": {
+                "name": "Western Australia",
+                "code": "AU-WA"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/regions/AU-WA"
+                }
+            }
+        }
+    ]
+}
