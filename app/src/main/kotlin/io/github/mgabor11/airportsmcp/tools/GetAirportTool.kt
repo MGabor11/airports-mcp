@@ -1,24 +1,15 @@
 package io.github.mgabor11.airportsmcp.tools
 
 import io.github.mgabor11.airportsmcp.api.Airport
-import io.github.mgabor11.airportsmcp.api.AirportLookup
 import io.github.mgabor11.airportsmcp.api.AirportsApi
-import io.github.mgabor11.airportsmcp.api.Place
+import io.github.mgabor11.airportsmcp.api.ApiResult
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
-import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
-import io.modelcontextprotocol.kotlin.sdk.types.error
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
-
-private const val CODE_ARGUMENT = "code"
-private const val SOURCE = "airportsapi.com"
 
 /** Wide enough for every kind of code (BUD, LHBP, 00AK, HU-0001), and free of characters with a meaning in a URL. */
 private val codePattern = Regex("[A-Za-z0-9-]{2,10}")
@@ -61,7 +52,7 @@ internal fun Server.addGetAirportTool(api: AirportsApi) {
         title = "Get airport",
         description = "Looks up one airport by its code and returns its name, codes, type, coordinates, elevation, " +
             "country and region. Use it when you know the airport's code, such as BUD or LHBP. It does not search " +
-            "by name or city.",
+            "by name or place: use search_airports for that.",
         inputSchema = getAirportInputSchema,
         outputSchema = getAirportOutputSchema,
         // Hints for the client: the tool changes nothing, and it contacts a service outside this server.
@@ -71,46 +62,27 @@ internal fun Server.addGetAirportTool(api: AirportsApi) {
 
 /** Kept apart from the MCP registration, so a test can call it without a server. */
 internal suspend fun getAirport(api: AirportsApi, arguments: JsonObject?): CallToolResult {
-    val code = readCode(arguments)
-        ?: return CallToolResult.error(
-            "The \"$CODE_ARGUMENT\" argument is required and must be an airport code of 2 to 10 letters, digits or " +
-                "hyphens, for example BUD or LHBP.",
-        )
+    val reader = ToolArguments(arguments)
+    val code = reader.requiredText(
+        CODE_ARGUMENT,
+        codePattern,
+        "an airport code of 2 to 10 letters, digits or hyphens, for example BUD or LHBP",
+    )?.uppercase()
+    // Without a code there always is an error, but the compiler can't know that.
+    if (code == null) return checkNotNull(reader.error())
 
-    return when (val lookup = api.findAirport(code)) {
-        // CallToolResult.success() has no parameter for structured content.
-        is AirportLookup.Found -> CallToolResult(
-            content = listOf(TextContent(lookup.airport.toText())),
-            isError = false,
-            structuredContent = lookup.airport.toStructuredContent(),
-        )
-        AirportLookup.NotFound -> CallToolResult.error(
-            "$SOURCE has no airport under the code $code. It finds airports by IATA code or by its own main code, " +
-                "which is usually the ICAO code, so the airport may still exist under another code. City codes such " +
-                "as LON do not work.",
-        )
-        AirportLookup.TimedOut -> CallToolResult.error("$SOURCE took too long to answer. Try again later.")
-        AirportLookup.RateLimited -> CallToolResult.error(
-            "$SOURCE received too many requests. Wait a minute before trying again.",
-        )
-        AirportLookup.Unavailable -> CallToolResult.error(
-            "$SOURCE could not be reached or did not give a usable answer. This says nothing about whether the code " +
-                "$code exists. Try again later.",
+    return when (val result = api.findAirport(code)) {
+        is ApiResult.Success -> successResult(result.value.toLines(), result.value.toStructuredContent())
+        is ApiResult.Failure -> result.toToolResult(
+            notFound = "$SOURCE has no airport under the code $code. It finds airports by IATA code or by its own " +
+                "main code, which is usually the ICAO code, so the airport may still exist under another code. City " +
+                "codes such as LON do not work.",
+            notProven = "This says nothing about whether the code $code exists.",
         )
     }
 }
 
-/** Returns the code in upper case, or null if it isn't a usable one. */
-private fun readCode(arguments: JsonObject?): String? =
-    (arguments?.get(CODE_ARGUMENT) as? JsonPrimitive)
-        ?.takeIf { it.isString }
-        ?.content
-        ?.trim()
-        // Checked before the change to upper case, which can turn other characters into letters (ß becomes SS).
-        ?.takeIf { codePattern.matches(it) }
-        ?.uppercase()
-
-private fun Airport.toText(): String {
+private fun Airport.toLines(): List<String> {
     val codes = listOfNotNull(
         "main $code",
         iataCode?.let { "IATA $it" },
@@ -127,7 +99,7 @@ private fun Airport.toText(): String {
         country?.let { "Country: ${it.name} (${it.code})" },
         region?.let { "Region: ${it.name} (${it.code})" },
         "Source: $SOURCE",
-    ).joinToString("\n")
+    )
 }
 
 /** Avoids the 1.0E-4 notation that a coordinate close to zero would get. */
@@ -147,29 +119,4 @@ private fun Airport.toStructuredContent(): JsonObject = buildJsonObject {
     country?.let { putPlace("country", it) }
     region?.let { putPlace("region", it) }
     put("source", SOURCE)
-}
-
-private fun JsonObjectBuilder.putPlace(key: String, place: Place) {
-    putJsonObject(key) {
-        put("code", place.code)
-        put("name", place.name)
-    }
-}
-
-private fun JsonObjectBuilder.putProperty(name: String, type: String, description: String) {
-    putJsonObject(name) {
-        put("type", type)
-        put("description", description)
-    }
-}
-
-private fun JsonObjectBuilder.putPlaceSchema(name: String) {
-    putJsonObject(name) {
-        put("type", "object")
-        put("description", "The $name's code and name. Left out if unknown.")
-        putJsonObject("properties") {
-            putProperty("code", "string", "The ISO code.")
-            putProperty("name", "string", "The name.")
-        }
-    }
 }

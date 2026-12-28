@@ -1,0 +1,21 @@
+package io.github.mgabor11.airportsmcp.api
+
+/** Every way a request can end. The compiler makes the caller handle each one, which an exception would not. */
+internal sealed interface ApiResult<out T> {
+    data class Success<T>(val value: T) : ApiResult<T>
+
+    /** A failure carries no value, so the same one fits a request for anything. */
+    sealed interface Failure : ApiResult<Nothing>
+
+    data object NotFound : Failure
+
+    data object TimedOut : Failure
+
+    data object RateLimited : Failure
+
+    /** The API ignored the cursor and started again from the first page. Only a list can end this way. */
+    data object InvalidCursor : Failure
+
+    /** The API couldn't be reached, reported an error, or sent something other than what was asked for. */
+    data object Unavailable : Failure
+}

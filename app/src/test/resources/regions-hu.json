@@ -1,0 +1,71 @@
+{
+    "data": [
+        {
+            "id": "HU-BA",
+            "type": "regions",
+            "attributes": {
+                "name": "Baranya County",
+                "code": "HU-BA"
+            },
+            "relationships": {
+                "country": {
+                    "data": {
+                        "type": "countries",
+                        "id": "HU"
+                    }
+                }
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/regions/HU-BA"
+                }
+            }
+        },
+        {
+            "id": "HU-BC",
+            "type": "regions",
+            "attributes": {
+                "name": "Békéscsaba (city)",
+                "code": "HU-BC"
+            },
+            "relationships": {
+                "country": {
+                    "data": {
+                        "type": "countries",
+                        "id": "HU"
+                    }
+                }
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/regions/HU-BC"
+                }
+            }
+        }
+    ],
+    "links": {
+        "next": "https://airportsapi.com/api/countries/HU/regions?include=country&page%5Bsize%5D=2&page%5Bcursor%5D=eyJyZWdpb25zLmlkIjoxMjk4LCJfcG9pbnRzVG9OZXh0SXRlbXMiOnRydWV9"
+    },
+    "meta": {
+        "path": "https://airportsapi.com/api/countries/HU/regions",
+        "per_page": 2,
+        "next_cursor": "eyJyZWdpb25zLmlkIjoxMjk4LCJfcG9pbnRzVG9OZXh0SXRlbXMiOnRydWV9",
+        "prev_cursor": null
+    },
+    "included": [
+        {
+            "id": "HU",
+            "type": "countries",
+            "attributes": {
+                "name": "Hungary",
+                "code": "HU",
+                "continent": "EU"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/countries/HU"
+                }
+            }
+        }
+    ]
+}

@@ -1,0 +1,27 @@
+package io.github.mgabor11.airportsmcp.api
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal data class CountryData(val attributes: CountryAttributes) {
+    fun toCountry() = Country(
+        code = attributes.code,
+        name = attributes.name,
+        continent = attributes.continent,
+    )
+}
+
+@Serializable
+internal data class CountryAttributes(val name: String, val code: String, val continent: String)
+
+@Serializable
+internal data class RegionData(
+    val attributes: PlaceAttributes,
+    val relationships: Relationships = Relationships(),
+) {
+    fun toRegion(included: List<IncludedPlace>) = Region(
+        code = attributes.code,
+        name = attributes.name,
+        country = included.find(relationships.country),
+    )
+}
