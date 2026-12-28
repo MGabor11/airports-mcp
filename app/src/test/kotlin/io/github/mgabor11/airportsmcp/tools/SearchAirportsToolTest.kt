@@ -267,25 +267,13 @@ class SearchAirportsToolTest {
     @Test
     fun `when airports are found then structured content matches the output schema`() = runTest {
         // Given
-        val outputSchema = checkNotNull(registeredTool { addSearchAirportsTool(it) }.outputSchema)
-        val outputProperties = checkNotNull(outputSchema.properties)
-        val itemSchema = outputProperties.getValue("airports").jsonObject.getValue("items").jsonObject
-        val requiredFields = itemSchema.getValue("required").jsonArray.map { it.jsonPrimitive.content }
+        val outputSchema = registeredTool { addSearchAirportsTool(it) }.outputSchema
 
         // When
         val actualResult = callTool(engineAnswering(savedResponse(FIRST_PAGE)), hungary)
 
         // Then
-        val actualContent = checkNotNull(actualResult.structuredContent)
-        assertTrue(actualContent.keys.containsAll(outputSchema.required.orEmpty()), "a required field is missing")
-        assertTrue(outputProperties.keys.containsAll(actualContent.keys), "a field is not in the schema")
-        actualContent.getValue("airports").jsonArray.map { it.jsonObject.keys }.forEach { actualKeys ->
-            assertTrue(actualKeys.containsAll(requiredFields), "a required field of an airport is missing")
-            assertTrue(
-                itemSchema.getValue("properties").jsonObject.keys.containsAll(actualKeys),
-                "a field of an airport is not in the schema",
-            )
-        }
+        assertPageMatchesSchema(outputSchema, actualResult.structuredContent, listName = "airports")
     }
 
     private suspend fun callTool(engine: MockEngine, arguments: JsonObject?): CallToolResult =
@@ -293,11 +281,6 @@ class SearchAirportsToolTest {
 }
 
 private val hungary = arguments("country" to "HU")
-
-private fun arguments(vararg values: Pair<String, String>) =
-    JsonObject(values.associate { (name, value) -> name to JsonPrimitive(value) })
-
-private operator fun JsonObject.plus(argument: Pair<String, JsonPrimitive>) = JsonObject(toMap() + argument)
 
 class NoMatchesArgumentsProvider : ArgumentsProvider {
 

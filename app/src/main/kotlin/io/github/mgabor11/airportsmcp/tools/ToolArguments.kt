@@ -9,10 +9,17 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
+internal const val CODE_ARGUMENT = "code"
+internal const val NAME_ARGUMENT = "name"
+internal const val COUNTRY_ARGUMENT = "country"
 internal const val LIMIT_ARGUMENT = "limit"
 internal const val CURSOR_ARGUMENT = "cursor"
 internal const val DEFAULT_LIMIT = 30
 internal const val MAX_LIMIT = 100
+
+private val namePattern = Regex("[^,\\p{Cntrl}]{2,100}")
+private val countryPattern = Regex("[A-Za-z]{2}")
+private const val COUNTRY_RULE = "an ISO code of two letters, for example HU"
 
 /** The characters the API builds a cursor from. What it means is the API's business. */
 private val cursorPattern = Regex("[A-Za-z0-9_=-]{1,1000}")
@@ -67,3 +74,18 @@ internal class ToolArguments(private val arguments: JsonObject?) {
 
     private fun JsonElement.toText(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()
 }
+
+/** A part of the name of an airport, country or region. */
+internal fun ToolArguments.name(): String? = optionalText(
+    NAME_ARGUMENT,
+    namePattern,
+    "2 to 100 characters without a comma, because $SOURCE reads a comma as \"or\"",
+)
+
+/** In upper case, the only form the API knows. */
+internal fun ToolArguments.requiredCountry(name: String): String? =
+    requiredText(name, countryPattern, COUNTRY_RULE)?.uppercase()
+
+/** In upper case, the only form the API knows. */
+internal fun ToolArguments.optionalCountry(name: String): String? =
+    optionalText(name, countryPattern, COUNTRY_RULE)?.uppercase()

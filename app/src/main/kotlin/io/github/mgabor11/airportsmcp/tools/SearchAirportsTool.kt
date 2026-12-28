@@ -12,10 +12,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-private const val NAME_ARGUMENT = "name"
 private const val MAIN_CODE_ARGUMENT = "mainCode"
 private const val TYPE_ARGUMENT = "type"
-private const val COUNTRY_ARGUMENT = "country"
 private const val REGION_ARGUMENT = "region"
 
 private val airportTypes = listOf(
@@ -28,9 +26,7 @@ private val airportTypes = listOf(
     "closed",
 )
 
-private val namePattern = Regex("[^,\\p{Cntrl}]{2,100}")
 private val mainCodePattern = Regex("[A-Za-z0-9-]{2,10}")
-private val countryPattern = Regex("[A-Za-z]{2}")
 
 /** Mostly like HU-BU, but the API also has codes such as GB-U-A for airports without a known region. */
 private val regionPattern = Regex("[A-Za-z]{2}-[A-Za-z0-9-]{1,10}")
@@ -132,16 +128,11 @@ internal suspend fun searchAirports(api: AirportsApi, arguments: JsonObject?): C
 
 private fun ToolArguments.readFilter(): AirportFilter {
     val filter = AirportFilter(
-        name = optionalText(
-            NAME_ARGUMENT,
-            namePattern,
-            "2 to 100 characters without a comma, because $SOURCE reads a comma as \"or\"",
-        ),
+        name = name(),
         mainCode = optionalText(MAIN_CODE_ARGUMENT, mainCodePattern, "2 to 10 letters, digits or hyphens")?.uppercase(),
         type = optionalChoice(TYPE_ARGUMENT, airportTypes),
-        // The API only knows these two in upper case.
-        country = optionalText(COUNTRY_ARGUMENT, countryPattern, "an ISO code of two letters, for example HU")
-            ?.uppercase(),
+        country = optionalCountry(COUNTRY_ARGUMENT),
+        // The API only knows it in upper case, like the country.
         region = optionalText(REGION_ARGUMENT, regionPattern, "an ISO 3166-2 code, for example HU-BU")?.uppercase(),
     )
     // Without a filter, the list would be every airport in the world.
@@ -165,7 +156,6 @@ private fun AirportFilter.explainNoMatches(): String = listOfNotNull(
 /** Only the path can lead to nothing, and the filters in the path are the region or else the country. */
 private fun AirportFilter.explainNotFound(): String = when {
     region != null -> "$SOURCE has no region under the code $region. It uses ISO 3166-2 codes, for example HU-BU."
-    country != null -> "$SOURCE has no country under the code $country. It uses ISO 3166-1 codes of two letters, " +
-        "for example HU, or GB for the United Kingdom."
-    else -> "$SOURCE did not find its list of airports. This does not mean that there are no such airports."
+    country != null -> countryNotFound(country)
+    else -> listNotFound(airportList)
 }

@@ -39,6 +39,10 @@ internal fun ApiResult.Failure.toToolResult(notFound: String, notProven: String)
     },
 )
 
+internal fun countryNotFound(code: String): String =
+    "$SOURCE has no country under the code $code. It uses ISO 3166-1 codes of two letters, for example HU, or GB " +
+        "for the United Kingdom."
+
 /** How a tool writes the items of its lists. */
 internal class ListFormat<T>(
     private val singular: String,
@@ -78,6 +82,10 @@ internal fun <T> Page<T>.toToolResult(
     }
     return successResult(lines.joinToString("\n"), structuredContent)
 }
+
+/** For a list without a code in its path, so it can only be missing if the API changed. */
+internal fun listNotFound(format: ListFormat<*>): String =
+    "$SOURCE did not find its list of ${format.plural}. This does not mean that there are no such ${format.plural}."
 
 /** The `notProven` text for a list. */
 internal fun ListFormat<*>.notProven(request: PageRequest): String {

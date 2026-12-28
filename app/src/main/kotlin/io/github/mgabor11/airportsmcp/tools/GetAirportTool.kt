@@ -11,8 +11,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-private const val CODE_ARGUMENT = "code"
-
 /** Wide enough for every kind of code (BUD, LHBP, 00AK, HU-0001), and free of characters with a meaning in a URL. */
 private val codePattern = Regex("[A-Za-z0-9-]{2,10}")
 
