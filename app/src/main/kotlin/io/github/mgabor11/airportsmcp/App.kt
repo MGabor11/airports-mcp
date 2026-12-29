@@ -1,17 +1,44 @@
 package io.github.mgabor11.airportsmcp
 
 import io.github.mgabor11.airportsmcp.api.AirportsApi
+import io.github.mgabor11.airportsmcp.transport.HttpSettings
+import io.github.mgabor11.airportsmcp.transport.readHttpSettings
+import io.github.mgabor11.airportsmcp.transport.requireUsableAddress
+import io.github.mgabor11.airportsmcp.transport.serveHttp
 import io.github.mgabor11.airportsmcp.transport.serveStdio
 import io.ktor.client.engine.java.Java
 import kotlinx.coroutines.runBlocking
+import kotlin.system.exitProcess
 
-fun main() {
+fun main(args: Array<String>) {
     // kotlin-logging, which the SDK uses, prints a startup message to stdout. It reads this setting once, so it has
     // to be set before the first SDK class loads.
     System.setProperty("kotlin-logging.logStartupMessage", "false")
 
-    // Closing the API client when the client disconnects also stops its threads, so the program can end.
-    AirportsApi(Java.create(), userAgent = "$SERVER_NAME/$SERVER_VERSION").use { api ->
-        runBlocking { serveStdio(createServer(api)) }
+    val httpSettings = try {
+        chooseTransport(args.toList(), System.getenv())?.also { it.requireUsableAddress() }
+    } catch (e: IllegalArgumentException) {
+        System.err.println(e.message)
+        exitProcess(1)
     }
+
+    // Closing the API client when the transport ends also stops its threads, so the program can end.
+    AirportsApi(Java.create(), userAgent = "$SERVER_NAME/$SERVER_VERSION").use { api ->
+        val server = createServer(api)
+        runBlocking {
+            if (httpSettings == null) serveStdio(server) else serveHttp(server, httpSettings)
+        }
+    }
+}
+
+/**
+ * Returns the settings for HTTP if the arguments ask for it, or null for stdio, the default. Throws an
+ * [IllegalArgumentException] with a message for the user if an argument or a setting is wrong.
+ */
+internal fun chooseTransport(args: List<String>, environment: Map<String, String>): HttpSettings? = when (args) {
+    emptyList<String>() -> null
+    listOf("--http") -> readHttpSettings(environment)
+    else -> throw IllegalArgumentException(
+        "Unknown arguments: ${args.joinToString(" ")}. Use no argument for stdio, or --http for HTTP.",
+    )
 }

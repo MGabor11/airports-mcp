@@ -9,20 +9,10 @@ import io.github.mgabor11.airportsmcp.tools.arguments
 import io.github.mgabor11.airportsmcp.tools.assertMatchesSchema
 import io.github.mgabor11.airportsmcp.tools.assertPageMatchesSchema
 import io.github.mgabor11.airportsmcp.tools.text
-import io.github.mgabor11.airportsmcp.transport.serveStdio
 import io.modelcontextprotocol.kotlin.sdk.client.Client
-import io.modelcontextprotocol.kotlin.sdk.client.StdioClientTransport
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequestParams
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
-import io.modelcontextprotocol.kotlin.sdk.types.Implementation
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.io.asSink
-import kotlinx.io.asSource
-import kotlinx.io.buffered
 import kotlinx.serialization.json.JsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -34,21 +24,19 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.ArgumentsProvider
 import org.junit.jupiter.params.provider.ArgumentsSource
 import org.junit.jupiter.params.support.ParameterDeclarations
-import java.nio.channels.Channels
-import java.nio.channels.Pipe
 import java.util.stream.Stream
-import kotlin.time.Duration.Companion.seconds
-
-private val STOP_TIMEOUT = 5.seconds
 
 /**
- * A real MCP client talks to our server over two pipes, which take the place of stdin and stdout. The server runs
- * the same serveStdio as the installed program, and the API answers from the saved samples.
+ * A real MCP client talks to our server, and the API answers from the saved samples. There is one subclass for each
+ * transport, so every test here shows that both of them offer the same tools.
  *
  * This is real input and output, so a broken server could leave a test waiting for ever without the timeout.
  */
 @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-class AirportsMcpServerClientTest {
+internal abstract class AirportsMcpServerClientTest {
+
+    /** Runs [block] with a client that is connected to a server with [api], and stops both afterwards. */
+    protected abstract fun <T> withConnectedClient(api: AirportsApi, block: suspend (Client) -> T): T
 
     @Test
     fun `when client lists tools then it gets every tool`() {
@@ -95,6 +83,12 @@ class AirportsMcpServerClientTest {
         assertEquals(true, actualResult.isError)
         assertTrue(actualResult.text().contains("has no airport under the code ZZZZ"), actualResult.text())
     }
+
+    /** Runs [block] with a client of our server, which answers from the saved samples of the real API. */
+    private fun <T> withClientOfSamples(block: suspend (Client) -> T): T =
+        AirportsApi(engineAnsweringPaths(savedSamples), TEST_USER_AGENT).use { api ->
+            withConnectedClient(api, block)
+        }
 }
 
 /** One call of every tool: its name and arguments, a part of the text, and the name of its list if it gives one. */
@@ -129,53 +123,11 @@ class ClientToolCallArgumentsProvider : ArgumentsProvider {
     )
 }
 
-/** Runs [block] with a client of our server, which answers from the saved samples of the real API. */
-private fun <T> withClientOfSamples(block: suspend (Client) -> T): T =
-    AirportsApi(engineAnsweringPaths(savedSamples), TEST_USER_AGENT).use { api ->
-        withConnectedClient(api, block)
-    }
-
-/**
- * Connects a client to a server with [api] through two pipes, and runs [block]. Afterwards it disconnects the client,
- * and fails if that doesn't end the server: the installed program would keep running without a client.
- */
-private fun <T> withConnectedClient(api: AirportsApi, block: suspend (Client) -> T): T = runBlocking {
-    val toServer = Pipe.open()
-    val toClient = Pipe.open()
-    try {
-        val serving = launch(Dispatchers.IO) {
-            serveStdio(
-                server = createServer(api),
-                input = Channels.newInputStream(toServer.source()),
-                output = Channels.newOutputStream(toClient.sink()),
-            )
-        }
-        val client = Client(Implementation(name = "pipe-test", version = "1.0.0"))
-        val transport = StdioClientTransport(
-            input = Channels.newInputStream(toClient.source()).asSource().buffered(),
-            output = Channels.newOutputStream(toServer.sink()).asSink().buffered(),
-        )
-        val result = try {
-            client.connect(transport)
-            block(client)
-        } finally {
-            client.close()
-        }
-        // Only the client may close the pipe to the server before this, or it would prove nothing.
-        checkNotNull(withTimeoutOrNull(STOP_TIMEOUT) { serving.join() }) {
-            "The server kept running after the client disconnected"
-        }
-        result
-    } finally {
-        listOf(toServer.source(), toServer.sink(), toClient.source(), toClient.sink()).forEach { it.close() }
-    }
-}
-
-private suspend fun Client.callTool(name: String, arguments: JsonObject): CallToolResult =
+internal suspend fun Client.callTool(name: String, arguments: JsonObject): CallToolResult =
     callTool(CallToolRequest(CallToolRequestParams(name = name, arguments = arguments)))
 
 /** The saved answers of the real API, by the path that asks for them. */
-private val savedSamples = mapOf(
+internal val savedSamples = mapOf(
     "/api/airports/BUD" to savedResponse("airport-lhbp.json"),
     "/api/airports/LHR" to savedResponse("airport-egll.json"),
     "/api/countries/HU/airports" to savedResponse("airports-hu-large-page-1.json"),

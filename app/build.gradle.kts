@@ -40,7 +40,7 @@ dependencies {
     testImplementation(libs.ktor.client.mock)
 
     // Connects a client to the server in the tests, as Claude would: to the built server against the real API, and to
-    // the server itself through pipes without the real API.
+    // the server itself, through pipes and over HTTP, without the real API.
     testImplementation(libs.mcp.kotlin.sdk.client)
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -50,6 +50,9 @@ dependencies {
 
     // Calls airportsapi.com with the HTTP client of the JDK.
     implementation(libs.ktor.client.java)
+
+    // Serves remote clients over HTTP. The MCP SDK brings in Ktor's server, but no engine to run it.
+    implementation(libs.ktor.server.cio)
 
     // Writes the SDK's logs to stderr. Stdout carries the MCP messages.
     runtimeOnly(libs.slf4j.simple)

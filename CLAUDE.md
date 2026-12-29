@@ -8,7 +8,7 @@ An MCP server in Kotlin/JVM that lets an AI assistant look up airports, countrie
 [airportsapi.com](https://airportsapi.com). It is also a learning project: the user writes much of the code by
 hand, so explain the why, and don't implement more than was asked.
 
-**Current state**: a stdio MCP server (`app/`, package `io.github.mgabor11.airportsmcp`) with seven tools:
+**Current state**: an MCP server for stdio and HTTP (`app/`, package `io.github.mgabor11.airportsmcp`) with seven tools:
 `get_airport`, `search_airports`, `get_country`, `list_countries`, `get_region`, `list_regions` and
 `airport_distance`. More tools and hosting arrive ticket by ticket; the GitHub issues are the roadmap. Check the code
 before assuming something exists.
@@ -23,6 +23,19 @@ before assuming something exists.
 ./gradlew toolChoiceTest                          # ask a Claude model questions that need the tools; not part of build
 ./gradlew installDist                             # build the server; start it with app/build/install/app/bin/app
 ```
+
+Started without arguments, the program serves one local client over stdio. `app/build/install/app/bin/app --http` serves
+remote clients at `/mcp`, with a health check at `/health`. Three environment variables change its settings:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `8080` | The port to listen on |
+| `HOST` | `127.0.0.1` | The address to listen on; for other computers, use `0.0.0.0` and also set `ALLOWED_HOSTS` |
+| `ALLOWED_HOSTS` | only localhost | Allowed names, separated by commas; any other `Host` or `Origin` gets a 403 |
+
+`ALLOWED_HOSTS` only protects against web pages that use someone's browser (DNS rebinding). It is no login: any other
+client can send the host name it likes. There are no limits per client yet either (AIR-012), so don't put the server on
+a public address.
 
 Gradle itself runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`); the code is compiled with the JDK 21
 toolchain (`app/build.gradle.kts`). Gradle downloads either one if it is missing.
@@ -52,10 +65,10 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
 
 | File | Responsibility | Status |
 |---|---|---|
-| `App.kt` | Start the program | exists |
+| `App.kt` | Choose the transport and start the program | exists |
 | `AirportsMcpServer.kt` | Server info, capabilities, list of tools | exists |
 | `transport/StdioTransport.kt` | Serve one local client | exists |
-| `transport/HttpTransport.kt` | Serve remote clients | AIR-011 |
+| `transport/HttpTransport.kt` | Serve remote clients, and read the settings for that | exists |
 | `tools/<Name>Tool.kt` | One tool: schema, input checks, wording of the result | seven exist |
 | `tools/ToolArguments.kt`, `ToolSchemas.kt`, `ToolResults.kt` | Shared: input checks, schemas, lists, errors | exists |
 | `tools/CountryFormat.kt`, `RegionFormat.kt` | How a country or region looks in a result | exists |
@@ -93,6 +106,10 @@ Its documentation doesn't mention these. They were found by trying in December 2
 
 ## Conventions
 
+- **HTTP is stateless**: every request stands on its own, and all of them share one `Server` and one `AirportsApi`. So
+  a tool can't remember anything about a client.
+- **The health check is `/health`**, not `/healthz`: Cloud Run reserves some paths that end in `z`.
+- **Test a tool call over both transports**: a test in `AirportsMcpServerClientTest` runs over stdio and over HTTP.
 - **Never print to stdout in stdio mode.** Stdout carries the MCP messages, and one stray line breaks the
   connection. No `print` or `println` (detekt fails the build on them); logs go to stderr. detekt can't see
   `System.out` or what a library writes, so check that a new library doesn't use stdout.
