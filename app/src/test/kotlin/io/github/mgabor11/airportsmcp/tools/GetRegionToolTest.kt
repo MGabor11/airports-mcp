@@ -178,7 +178,7 @@ class RegionFailureArgumentsProvider : ArgumentsProvider {
             404,
             "airportsapi.com has no region under the code HU-XX. It uses ISO 3166-2 codes, for example HU-BU.",
         ),
-        Arguments.of(429, "airportsapi.com received too many requests. Wait a minute before trying again."),
+        Arguments.of(429, "airportsapi.com received too many requests. Wait about 60 seconds before trying again."),
         Arguments.of(
             503,
             "airportsapi.com could not be reached or did not give a usable answer. This says nothing about whether " +

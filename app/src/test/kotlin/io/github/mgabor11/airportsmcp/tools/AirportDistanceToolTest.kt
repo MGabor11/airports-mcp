@@ -7,7 +7,9 @@ import io.github.mgabor11.airportsmcp.api.engineAnsweringAirports
 import io.github.mgabor11.airportsmcp.api.savedResponse
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.Tool
 import kotlinx.coroutines.CompletableDeferred
@@ -199,7 +201,27 @@ class AirportDistanceToolTest {
         val actualResult = callTool(engine, arguments("from" to "BUD", "to" to "LHR"))
 
         // Then
-        assertError("airportsapi.com received too many requests. Wait a minute before trying again.", actualResult)
+        assertError(
+            "airportsapi.com received too many requests. Wait about 60 seconds before trying again.",
+            actualResult,
+        )
+    }
+
+    @Test
+    fun `when API says how long to wait then explain it once`() = runTest {
+        // Given
+        val engine = MockEngine {
+            respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "37"))
+        }
+
+        // When
+        val actualResult = callTool(engine, arguments("from" to "BUD", "to" to "LHR"))
+
+        // Then
+        assertError(
+            "airportsapi.com received too many requests. Wait about 40 seconds before trying again.",
+            actualResult,
+        )
     }
 
     @Test

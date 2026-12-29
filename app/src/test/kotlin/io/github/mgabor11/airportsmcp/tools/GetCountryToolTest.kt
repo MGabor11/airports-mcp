@@ -167,7 +167,7 @@ class CountryFailureArgumentsProvider : ArgumentsProvider {
             "airportsapi.com has no country under the code XX. It uses ISO 3166-1 codes of two letters, for example " +
                 "HU, or GB for the United Kingdom.",
         ),
-        Arguments.of(429, "airportsapi.com received too many requests. Wait a minute before trying again."),
+        Arguments.of(429, "airportsapi.com received too many requests. Wait about 60 seconds before trying again."),
         Arguments.of(
             503,
             "airportsapi.com could not be reached or did not give a usable answer. This says nothing about whether " +

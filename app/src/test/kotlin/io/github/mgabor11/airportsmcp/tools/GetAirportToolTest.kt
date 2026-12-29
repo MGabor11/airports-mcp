@@ -5,7 +5,10 @@ import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnswering
 import io.github.mgabor11.airportsmcp.api.savedResponse
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import io.modelcontextprotocol.kotlin.sdk.types.Tool
@@ -27,6 +30,7 @@ import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.ArgumentsProvider
 import org.junit.jupiter.params.provider.ArgumentsSource
+import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.support.ParameterDeclarations
 import java.util.stream.Stream
 import kotlin.time.Duration.Companion.milliseconds
@@ -186,6 +190,27 @@ class GetAirportToolTest {
         assertError(expectedText, actualResult)
     }
 
+    @ParameterizedTest(name = "Retry-After {0}: wait about {1} seconds")
+    @CsvSource("11, 20", "40, 40", "3600, 60")
+    fun `when API says how long to wait then pass it on in round numbers`(
+        retryAfter: String,
+        expectedSeconds: Int,
+    ) = runTest {
+        // Given
+        val engine = MockEngine {
+            respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, retryAfter))
+        }
+
+        // When
+        val actualResult = callTool(engine, codeArgument("BUD"))
+
+        // Then
+        assertError(
+            "airportsapi.com received too many requests. Wait about $expectedSeconds seconds before trying again.",
+            actualResult,
+        )
+    }
+
     @Test
     fun `when API does not answer in time then explain it`() = runTest {
         // Given
@@ -308,7 +333,7 @@ class ErrorMessageArgumentsProvider : ArgumentsProvider {
         ),
         Arguments.of(
             429,
-            "airportsapi.com received too many requests. Wait a minute before trying again.",
+            "airportsapi.com received too many requests. Wait about 60 seconds before trying again.",
         ),
         Arguments.of(
             503,
