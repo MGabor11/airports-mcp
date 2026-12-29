@@ -17,7 +17,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.http.HttpHeaders
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -69,7 +69,7 @@ class ServerModuleTest {
     }
 
     @Test
-    fun `when API client sends a request then it uses the given address and says who it is`() = runBlocking {
+    fun `when API client sends a request then it uses the given address and says who it is`() = runTest {
         // Given
         val engine = replaceEngine()
 
@@ -83,7 +83,7 @@ class ServerModuleTest {
     }
 
     @Test
-    fun `when answer is in the cache then the client uses it until the clock says it expired`() = runBlocking<Unit> {
+    fun `when answer is in the cache then the client uses it until the clock says it expired`() = runTest {
         // Given
         val engine = replaceEngine()
         val clock = FakeClock()
@@ -105,7 +105,7 @@ class ServerModuleTest {
     }
 
     @Test
-    fun `when limiter pauses then the client waits until the time source says it is over`() = runBlocking<Unit> {
+    fun `when limiter pauses then the client waits until the time source says it is over`() = runTest {
         // Given
         replaceEngine()
         val timeSource = TestTimeSource()
@@ -124,7 +124,7 @@ class ServerModuleTest {
     }
 
     @Test
-    fun `when Koin closes then the API client is closed too`() {
+    fun `when Koin closes then the API client is closed too`() = runTest {
         // Given
         replaceEngine()
         val api = koin.get<AirportsApi>()
@@ -134,7 +134,7 @@ class ServerModuleTest {
 
         // Then
         // An open client would return an answer.
-        assertThrows<CancellationException> { runBlocking { api.findCountry("HU") } }
+        assertThrows<CancellationException> { api.findCountry("HU") }
     }
 
     /** Answers every request with a country, so that no test reaches the network. A later definition wins. */

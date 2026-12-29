@@ -15,8 +15,8 @@ private const val MAX_ENTRIES = 500
  * live for days longer than it should.
  */
 internal class ExpiringCache<K : Any, V : Any>(
-    maxEntries: Int = MAX_ENTRIES,
     private val clock: Clock,
+    maxEntries: Int = MAX_ENTRIES,
 ) {
     private class Entry<V>(val value: V, val expiry: Instant)
 

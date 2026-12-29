@@ -35,7 +35,7 @@ fun main(args: Array<String>) {
             if (httpSettings == null) serveStdio(server) else serveHttp(server, httpSettings)
         }
     } finally {
-        // Also closes the objects that Koin created.
+        // Runs the onClose of each definition, which closes the API client. Koin closes nothing by itself.
         koin.close()
     }
 }
