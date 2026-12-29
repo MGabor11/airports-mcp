@@ -6,9 +6,11 @@ import io.github.mgabor11.airportsmcp.api.engineAnswering
 import io.github.mgabor11.airportsmcp.api.engineAnsweringAirports
 import io.github.mgabor11.airportsmcp.api.savedResponse
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.Tool
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -24,8 +26,10 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.ArgumentsProvider
 import org.junit.jupiter.params.provider.ArgumentsSource
 import org.junit.jupiter.params.support.ParameterDeclarations
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.stream.Stream
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class AirportDistanceToolTest {
 
@@ -72,6 +76,42 @@ class AirportDistanceToolTest {
         // Then
         assertEquals(expectedContent, actualResult.structuredContent)
         assertMatchesSchema(registeredTool().outputSchema, actualResult.structuredContent)
+    }
+
+    @Test
+    fun `when an airport has no IATA code then leave it out`() = runTest {
+        // Given
+        val engine = engineAnsweringAirports(
+            mapOf("BUD" to savedResponse("airport-lhbp.json"), "AU-0001" to savedResponse("airport-au-0001.json")),
+        )
+        val expectedAirport = Json.parseToJsonElement("""{"name": "Hopetoun Airfield", "code": "AU-0001"}""")
+
+        // When
+        val actualResult = callTool(engine, arguments("from" to "BUD", "to" to "AU-0001"))
+
+        // Then
+        assertEquals(false, actualResult.isError)
+        assertEquals(expectedAirport, actualResult.structuredContent?.get("to"))
+    }
+
+    @Test
+    fun `when both codes are valid then request both airports at the same time`() = runTest {
+        // Given
+        val requestCount = AtomicInteger()
+        val bothRequested = CompletableDeferred<Unit>()
+        // Holds back every answer until both requests are there. One after the other, the first would time out.
+        val engine = MockEngine {
+            if (requestCount.incrementAndGet() == 2) bothRequested.complete(Unit)
+            bothRequested.await()
+            respond(savedResponse("airport-lhbp.json"))
+        }
+        val api = AirportsApi(engine, TEST_USER_AGENT, timeout = 5.seconds)
+
+        // When
+        val actualResult = api.use { airportDistance(it, arguments("from" to "BUD", "to" to "LHR")) }
+
+        // Then
+        assertEquals(false, actualResult.isError, actualResult.text())
     }
 
     @ParameterizedTest(name = "{0} to {1} is 0")
