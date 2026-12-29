@@ -50,7 +50,7 @@ class AirportsApiTest {
     fun `when API has another address then send the request there`(baseUrl: String, expectedUrl: String) = runTest {
         // Given
         val engine = engineAnswering(savedResponse("country-hu.json"))
-        val api = AirportsApi(engine, TEST_USER_AGENT, baseUrl = baseUrl)
+        val api = testApi(engine, baseUrl = baseUrl)
 
         // When
         api.use { it.findCountry("HU") }
@@ -62,7 +62,7 @@ class AirportsApiTest {
     @Test
     fun `when airport exists then return it with its country and region`() = runTest {
         // Given
-        val api = AirportsApi(engineAnswering(savedResponse("airport-lhbp.json")), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(savedResponse("airport-lhbp.json")))
         val expectedAirport = Airport(
             code = "LHBP",
             name = "Budapest Liszt Ferenc International Airport",
@@ -90,7 +90,7 @@ class AirportsApiTest {
         val body = """
             {"data":{"attributes":{"name":"Field","code":"XX-0001","type":"closed","latitude":1.5,"longitude":2.5}}}
         """.trimIndent()
-        val api = AirportsApi(engineAnswering(body), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(body))
         val expectedAirport = Airport(
             code = "XX-0001",
             name = "Field",
@@ -118,7 +118,7 @@ class AirportsApiTest {
         val engine = engineAnswering(savedResponse("airport-lhbp.json"))
 
         // When
-        AirportsApi(engine, TEST_USER_AGENT).use { it.findAirport("BUD") }
+        testApi(engine).use { it.findAirport("BUD") }
 
         // Then
         val actualRequest = engine.requestHistory.single()
@@ -135,7 +135,7 @@ class AirportsApiTest {
         val engine = engineAnswering(savedResponse("airport-lhbp.json"))
 
         // When
-        AirportsApi(engine, TEST_USER_AGENT).use { it.findAirport("BUD") }
+        testApi(engine).use { it.findAirport("BUD") }
 
         // Then
         val actualHeaders = engine.requestHistory.single().headers
@@ -149,7 +149,7 @@ class AirportsApiTest {
         val engine = engineAnswering(body = "", status = HttpStatusCode.NotFound)
 
         // When
-        AirportsApi(engine, TEST_USER_AGENT).use { it.findAirport("../a?b#c") }
+        testApi(engine).use { it.findAirport("../a?b#c") }
 
         // Then
         assertEquals("/api/airports/..%2Fa%3Fb%23c", engine.requestHistory.single().url.encodedPath)
@@ -158,7 +158,7 @@ class AirportsApiTest {
     @Test
     fun `when searching airports then return each with its own country and region`() = runTest {
         // Given
-        val api = AirportsApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")))
         val expectedPlaces = listOf(
             Triple("LHBP", hungary, Place(code = "HU-BU", name = "Budapest (capital city)")),
             Triple("LHDC", hungary, Place(code = "HU-HB", name = "Hajdu-Bihar County")),
@@ -175,7 +175,7 @@ class AirportsApiTest {
     @Test
     fun `when there are more airports then return cursor of the next page`() = runTest {
         // Given
-        val api = AirportsApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")))
 
         // When
         val actualResult = api.use { it.searchAirports(AirportFilter(country = "HU"), PageRequest(limit = 2)) }
@@ -191,7 +191,7 @@ class AirportsApiTest {
         val page = PageRequest(limit = 2, cursor = NEXT_CURSOR)
 
         // When
-        val actualResult = AirportsApi(engine, TEST_USER_AGENT).use {
+        val actualResult = testApi(engine).use {
             it.searchAirports(AirportFilter(country = "HU"), page)
         }
 
@@ -204,7 +204,7 @@ class AirportsApiTest {
     @Test
     fun `when API answers a cursor with the first page then return invalid cursor`() = runTest {
         // Given
-        val api = AirportsApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")))
         val page = PageRequest(limit = 2, cursor = "garbage")
 
         // When
@@ -218,7 +218,7 @@ class AirportsApiTest {
     @ArgumentsSource(UnusableCursorArgumentsProvider::class)
     fun `when API gives an unusable next cursor then return unavailable`(cursor: String) = runTest {
         // Given
-        val api = AirportsApi(engineAnswering("""{"data":[],"meta":{"next_cursor":"$cursor"}}"""), TEST_USER_AGENT)
+        val api = testApi(engineAnswering("""{"data":[],"meta":{"next_cursor":"$cursor"}}"""))
 
         // When
         val actualResult = api.use { it.searchAirports(AirportFilter(country = "HU"), PageRequest(limit = 2)) }
@@ -230,7 +230,7 @@ class AirportsApiTest {
     @Test
     fun `when page has more airports than requested then return unavailable`() = runTest {
         // Given
-        val api = AirportsApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")))
 
         // When
         val actualResult = api.use { it.searchAirports(AirportFilter(country = "HU"), PageRequest(limit = 1)) }
@@ -242,7 +242,7 @@ class AirportsApiTest {
     @Test
     fun `when page has exactly as many airports as requested then return them`() = runTest {
         // Given
-        val api = AirportsApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")))
 
         // When
         val actualResult = api.use { it.searchAirports(AirportFilter(country = "HU"), PageRequest(limit = 2)) }
@@ -255,7 +255,7 @@ class AirportsApiTest {
     fun `when no airport matches then return an empty page`() = runTest {
         // Given
         val body = """{"data":[],"links":[],"meta":{"per_page":30,"next_cursor":null,"prev_cursor":null}}"""
-        val api = AirportsApi(engineAnswering(body), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(body))
 
         // When
         val actualResult = api.use { it.searchAirports(AirportFilter(name = "zzzz"), PageRequest(limit = 30)) }
@@ -276,7 +276,7 @@ class AirportsApiTest {
         val expectedParameters = expectedFilters + mapOf("include" to "country,region", "page[size]" to "30")
 
         // When
-        AirportsApi(engine, TEST_USER_AGENT).use { it.searchAirports(filter, PageRequest(limit = 30)) }
+        testApi(engine).use { it.searchAirports(filter, PageRequest(limit = 30)) }
 
         // Then
         val actualUrl = engine.requestHistory.single().url
@@ -291,7 +291,7 @@ class AirportsApiTest {
         val expectedName = "a&page[size]=1#b"
 
         // When
-        AirportsApi(engine, TEST_USER_AGENT).use {
+        testApi(engine).use {
             it.searchAirports(AirportFilter(name = expectedName), PageRequest(limit = 30))
         }
 
@@ -308,7 +308,7 @@ class AirportsApiTest {
         val expectedCountry = Country(code = "HU", name = "Hungary", continent = "EU")
 
         // When
-        val actualResult = AirportsApi(engine, TEST_USER_AGENT).use { it.findCountry("HU") }
+        val actualResult = testApi(engine).use { it.findCountry("HU") }
 
         // Then
         assertEquals(ApiResult.Success(expectedCountry), actualResult)
@@ -327,7 +327,7 @@ class AirportsApiTest {
             mapOf("filter[name]" to "united", "filter[continent]" to "EU", "page[size]" to "2")
 
         // When
-        val actualResult = AirportsApi(engine, TEST_USER_AGENT).use {
+        val actualResult = testApi(engine).use {
             it.listCountries(name = "united", continent = "EU", page = PageRequest(limit = 2))
         }
 
@@ -345,7 +345,7 @@ class AirportsApiTest {
         val expectedRegion = Region(code = "HU-BU", name = "Budapest (capital city)", country = hungary)
 
         // When
-        val actualResult = AirportsApi(engine, TEST_USER_AGENT).use { it.findRegion("HU-BU") }
+        val actualResult = testApi(engine).use { it.findRegion("HU-BU") }
 
         // Then
         val actualUrl = engine.requestHistory.single().url
@@ -364,7 +364,7 @@ class AirportsApiTest {
         )
 
         // When
-        val actualResult = AirportsApi(engine, TEST_USER_AGENT).use {
+        val actualResult = testApi(engine).use {
             it.listRegions(country = "HU", name = null, page = PageRequest(limit = 2))
         }
 
@@ -381,7 +381,7 @@ class AirportsApiTest {
         val engine = engineAnswering(savedResponse("regions-hu.json"))
 
         // When
-        AirportsApi(engine, TEST_USER_AGENT).use {
+        testApi(engine).use {
             it.listRegions(country = null, name = "bavaria", page = PageRequest(limit = 30))
         }
 
@@ -394,7 +394,7 @@ class AirportsApiTest {
     @Test
     fun `when country of a search does not exist then return not found`() = runTest {
         // Given
-        val api = AirportsApi(engineAnswering(body = "", status = HttpStatusCode.NotFound), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(body = "", status = HttpStatusCode.NotFound))
 
         // When
         val actualResult = api.use { it.searchAirports(AirportFilter(country = "XX"), PageRequest(limit = 30)) }
@@ -413,7 +413,7 @@ class AirportsApiTest {
         val engine = engineAnswering(body = "<html>Error</html>", status = HttpStatusCode.fromValue(status))
 
         // When
-        val actualResult = AirportsApi(engine, TEST_USER_AGENT).use { it.findAirport("BUD") }
+        val actualResult = testApi(engine).use { it.findAirport("BUD") }
 
         // Then
         assertEquals(expectedResult, actualResult)
@@ -431,7 +431,7 @@ class AirportsApiTest {
                 "name":"Field","code":"XX-1","type":"closed","latitude":$latitude,"longitude":$longitude
             }}}
         """.trimIndent()
-        val api = AirportsApi(engineAnswering(body), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(body))
 
         // When
         val actualResult = api.use { it.findAirport("XX-1") }
@@ -446,7 +446,7 @@ class AirportsApiTest {
     fun `when API no longer sends the coordinates then return unavailable`() = runTest {
         // Given
         val body = """{"data":{"attributes":{"name":"Field","code":"XX-1","type":"closed"}}}"""
-        val api = AirportsApi(engineAnswering(body), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(body))
 
         // When
         val actualResult = api.use { it.findAirport("XX-1") }
@@ -459,7 +459,7 @@ class AirportsApiTest {
     @ArgumentsSource(UnreadableBodyArgumentsProvider::class)
     fun `when API answers with an unreadable body then return unavailable`(body: String) = runTest {
         // Given
-        val api = AirportsApi(engineAnswering(body), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(body))
 
         // When
         val actualResult = api.use { it.findAirport("BUD") }
@@ -472,7 +472,7 @@ class AirportsApiTest {
     fun `when body is exactly as long as allowed then read it`() = runTest {
         // Given
         val body = savedResponse("country-hu.json").padEnd(MAX_BODY_BYTES)
-        val api = AirportsApi(engineAnswering(body), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(body))
 
         // When
         val actualResult = api.use { it.findCountry("HU") }
@@ -490,7 +490,7 @@ class AirportsApiTest {
         }
 
         // When
-        val actualResult = AirportsApi(engine, TEST_USER_AGENT).use { it.findCountry("HU") }
+        val actualResult = testApi(engine).use { it.findCountry("HU") }
 
         // Then
         assertEquals(ApiResult.Unavailable, actualResult)
@@ -504,7 +504,7 @@ class AirportsApiTest {
         val engine = MockEngine { respond(body) }
 
         // When
-        val actualResult = AirportsApi(engine, TEST_USER_AGENT).use { it.findCountry("HU") }
+        val actualResult = testApi(engine).use { it.findCountry("HU") }
 
         // Then
         assertEquals(ApiResult.Unavailable, actualResult)
@@ -521,7 +521,7 @@ class AirportsApiTest {
             put("included", JsonArray(places))
             put("meta", JsonObject(emptyMap()))
         }.toString()
-        val api = AirportsApi(engineAnswering(body), TEST_USER_AGENT)
+        val api = testApi(engineAnswering(body))
         val filter = AirportFilter(type = "large_airport")
 
         // When
@@ -534,7 +534,7 @@ class AirportsApiTest {
     @Test
     fun `when connection fails then return unavailable`() = runTest {
         // Given
-        val api = AirportsApi(MockEngine { throw IOException("Connection refused") }, TEST_USER_AGENT)
+        val api = testApi(MockEngine { throw IOException("Connection refused") })
 
         // When
         val actualResult = api.use { it.findAirport("BUD") }
@@ -546,7 +546,7 @@ class AirportsApiTest {
     @Test
     fun `when API does not answer in time then return timed out`() = runTest {
         // Given
-        val api = AirportsApi(MockEngine { awaitCancellation() }, TEST_USER_AGENT, timeout = 50.milliseconds)
+        val api = testApi(MockEngine { awaitCancellation() }, timeout = 50.milliseconds)
 
         // When
         val actualResult = api.use { it.findAirport("BUD") }
@@ -559,7 +559,7 @@ class AirportsApiTest {
     @ArgumentsSource(TimeoutArgumentsProvider::class)
     fun `when engine reports a timeout then return timed out`(timeout: IOException) = runTest {
         // Given
-        val api = AirportsApi(MockEngine { throw timeout }, TEST_USER_AGENT)
+        val api = testApi(MockEngine { throw timeout })
 
         // When
         val actualResult = api.use { it.findAirport("BUD") }
@@ -573,7 +573,7 @@ class AirportsApiTest {
         // Given
         val body = ByteChannel(autoFlush = true)
         body.writeStringUtf8("""{"data":""")
-        val api = AirportsApi(MockEngine { respond(body) }, TEST_USER_AGENT, timeout = 50.milliseconds)
+        val api = testApi(MockEngine { respond(body) }, timeout = 50.milliseconds)
 
         // When
         val actualResult = api.use { it.findAirport("BUD") }
@@ -601,7 +601,7 @@ class AirportsApiTest {
             requestStarted.complete(Unit)
             awaitCancellation()
         }
-        val api = AirportsApi(engine, TEST_USER_AGENT)
+        val api = testApi(engine)
         var actualResult: ApiResult<Airport>? = null
         val caller = launch { actualResult = api.findAirport("BUD") }
         requestStarted.await()
@@ -620,7 +620,7 @@ class AirportsApiTest {
         val engine = engineAnswering(body = "")
 
         // When
-        AirportsApi(engine, TEST_USER_AGENT).close()
+        testApi(engine).close()
 
         // Then
         assertFalse(engine.isActive)

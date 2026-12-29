@@ -1,9 +1,8 @@
 package io.github.mgabor11.airportsmcp.tools
 
-import io.github.mgabor11.airportsmcp.api.AirportsApi
-import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnswering
 import io.github.mgabor11.airportsmcp.api.savedResponse
+import io.github.mgabor11.airportsmcp.api.testApi
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -214,7 +213,7 @@ class GetAirportToolTest {
     @Test
     fun `when API does not answer in time then explain it`() = runTest {
         // Given
-        val api = AirportsApi(MockEngine { awaitCancellation() }, TEST_USER_AGENT, timeout = 50.milliseconds)
+        val api = testApi(MockEngine { awaitCancellation() }, timeout = 50.milliseconds)
 
         // When
         val actualResult = api.use { getAirport(it, codeArgument("BUD")) }
@@ -273,7 +272,7 @@ class GetAirportToolTest {
     }
 
     private suspend fun callTool(engine: MockEngine, arguments: JsonObject?): CallToolResult =
-        AirportsApi(engine, TEST_USER_AGENT).use { getAirport(it, arguments) }
+        testApi(engine).use { getAirport(it, arguments) }
 
     private fun registeredTool(): Tool = registeredTool { addGetAirportTool(it) }
 }

@@ -55,7 +55,7 @@ class ApiTextTest {
         )
 
         // When
-        val actualResult = AirportsApi(engineAnswering(body), TEST_USER_AGENT).use { it.findAirport("BUD") }
+        val actualResult = testApi(engineAnswering(body)).use { it.findAirport("BUD") }
 
         // Then
         assertEquals(ApiResult.Success(expectedAirport), actualResult)
@@ -68,7 +68,7 @@ class ApiTextTest {
         val expectedCountry = Country(code = CLEAN, name = CLEAN, continent = CLEAN)
 
         // When
-        val actualResult = AirportsApi(engineAnswering(body), TEST_USER_AGENT).use { it.findCountry("HU") }
+        val actualResult = testApi(engineAnswering(body)).use { it.findCountry("HU") }
 
         // Then
         assertEquals(ApiResult.Success(expectedCountry), actualResult)
@@ -81,7 +81,7 @@ class ApiTextTest {
         val expectedRegion = Region(code = CLEAN, name = CLEAN, country = null)
 
         // When
-        val actualResult = AirportsApi(engineAnswering(body), TEST_USER_AGENT).use { it.findRegion("HU-BU") }
+        val actualResult = testApi(engineAnswering(body)).use { it.findRegion("HU-BU") }
 
         // Then
         assertEquals(ApiResult.Success(expectedRegion), actualResult)

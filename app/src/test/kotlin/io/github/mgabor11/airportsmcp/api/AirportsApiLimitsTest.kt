@@ -370,7 +370,7 @@ class AirportsApiLimitsTest {
     }
 
     private fun TestScope.api(engine: MockEngine, limiter: RateLimiter = RateLimiter(testTimeSource)) =
-        AirportsApi(engine, TEST_USER_AGENT, cache = ExpiringCache(clock = clock), limiter = limiter)
+        testApi(engine, cache = ExpiringCache(clock = clock), limiter = limiter)
 
     /** Answers the first request with [failure], and every later one with an airport. */
     private fun engineFailingOnce(

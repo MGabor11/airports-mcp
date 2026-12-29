@@ -101,7 +101,7 @@ class ExpiringCacheTest {
     @Test
     fun `when cache is full then drop only the least recently used entry`() {
         // Given
-        val cache = ExpiringCache<String, String>(maxEntries = 2, clock = clock)
+        val cache = ExpiringCache<String, String>(clock = clock, maxEntries = 2)
         cache.put("BUD", "1", lifetime = 1.hours)
         cache.put("LHR", "2", lifetime = 1.hours)
         cache.get("BUD")

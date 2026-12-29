@@ -59,10 +59,10 @@ internal class AirportsApi(
     private val engine: HttpClientEngine,
     userAgent: String,
     /** Only the start-up code may choose another address, never the input of a tool. */
-    private val baseUrl: String = DEFAULT_API_URL,
+    private val baseUrl: String,
+    private val cache: ExpiringCache<String, CachedAnswer>,
+    private val limiter: RateLimiter,
     timeout: Duration = 10.seconds,
-    private val cache: ExpiringCache<String, CachedAnswer> = ExpiringCache(),
-    private val limiter: RateLimiter = RateLimiter(),
 ) : AutoCloseable {
 
     private val json = Json { ignoreUnknownKeys = true }

@@ -1,8 +1,8 @@
 package io.github.mgabor11.airportsmcp.tools
 
 import io.github.mgabor11.airportsmcp.api.AirportsApi
-import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnswering
+import io.github.mgabor11.airportsmcp.api.testApi
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.ServerOptions
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -42,7 +42,7 @@ internal fun registeredTool(addTool: Server.(AirportsApi) -> Unit): Tool {
         serverInfo = Implementation(name = "test-server", version = "1.0.0"),
         options = ServerOptions(capabilities = ServerCapabilities(tools = ServerCapabilities.Tools())),
     )
-    AirportsApi(engineAnswering(body = ""), TEST_USER_AGENT).use { server.addTool(it) }
+    testApi(engineAnswering(body = "")).use { server.addTool(it) }
     return server.tools.values.single().tool
 }
 

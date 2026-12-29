@@ -1,9 +1,9 @@
 package io.github.mgabor11.airportsmcp
 
 import io.github.mgabor11.airportsmcp.api.AirportsApi
-import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnsweringPaths
 import io.github.mgabor11.airportsmcp.api.savedResponse
+import io.github.mgabor11.airportsmcp.api.testApi
 import io.github.mgabor11.airportsmcp.tools.allToolNames
 import io.github.mgabor11.airportsmcp.tools.arguments
 import io.github.mgabor11.airportsmcp.tools.assertMatchesSchema
@@ -86,7 +86,7 @@ internal abstract class AirportsMcpServerClientTest {
 
     /** Runs [block] with a client of our server, which answers from the saved samples of the real API. */
     private fun <T> withClientOfSamples(block: suspend (Client) -> T): T =
-        AirportsApi(engineAnsweringPaths(savedSamples), TEST_USER_AGENT).use { api ->
+        testApi(engineAnsweringPaths(savedSamples)).use { api ->
             withConnectedClient(api, block)
         }
 }

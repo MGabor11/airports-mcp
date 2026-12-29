@@ -1,6 +1,13 @@
 # Differences from detekt's default rules (buildUponDefaultConfig = true in app/build.gradle.kts).
 
 style:
+  # Koin only connects the objects at the start. Everything else gets what it needs as parameters.
+  ForbiddenImport:
+    active: true
+    excludes: ['**/airportsmcp/App.kt', '**/airportsmcp/di/**']
+    forbiddenImports:
+      - value: 'org.koin.*'
+        reason: 'Pass the dependency as a parameter. Only App.kt and the di package use Koin.'
   # Needs type information, so only the detektMain task reports it.
   ForbiddenMethodCall:
     active: true
@@ -9,3 +16,5 @@ style:
         reason: 'Stdout carries the MCP messages. Log to stderr instead.'
       - value: 'kotlin.io.println'
         reason: 'Stdout carries the MCP messages. Log to stderr instead.'
+      - value: 'org.koin.core.KoinApplication.printLogger'
+        reason: 'It can write to stdout, which carries the MCP messages.'

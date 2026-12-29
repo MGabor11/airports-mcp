@@ -1,9 +1,8 @@
 package io.github.mgabor11.airportsmcp.tools
 
-import io.github.mgabor11.airportsmcp.api.AirportsApi
-import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnswering
 import io.github.mgabor11.airportsmcp.api.savedResponse
+import io.github.mgabor11.airportsmcp.api.testApi
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.http.HttpStatusCode
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
@@ -169,7 +168,7 @@ class ListRegionsToolTest {
     }
 
     private suspend fun callTool(engine: MockEngine, arguments: JsonObject?): CallToolResult =
-        AirportsApi(engine, TEST_USER_AGENT).use { listRegions(it, arguments) }
+        testApi(engine).use { listRegions(it, arguments) }
 }
 
 class NoRegionArgumentsProvider : ArgumentsProvider {
