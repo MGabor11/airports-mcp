@@ -123,6 +123,27 @@ class GetAirportToolTest {
         assertTrue(actualResult.text().contains("Coordinates: 0.00010, -0.5"), actualResult.text())
     }
 
+    @Test
+    fun `when airport has no coordinates then leave them out`() = runTest {
+        // Given
+        val body = """
+            {"data":{"attributes":{"name":"Field","code":"XX-1","type":"heliport","latitude":null,"longitude":null}}}
+        """.trimIndent()
+        val expectedText = """
+            Field
+            Codes: main XX-1
+            Type: heliport
+            Source: airportsapi.com
+        """.trimIndent()
+
+        // When
+        val actualResult = callTool(engineAnswering(body), codeArgument("XX-1"))
+
+        // Then
+        assertEquals(expectedText, actualResult.text())
+        assertMatchesSchema(registeredTool().outputSchema, actualResult.structuredContent)
+    }
+
     @ParameterizedTest(name = "code ''{0}'' is requested as {1}")
     @ArgumentsSource(ValidCodeArgumentsProvider::class)
     fun `when code is valid then request it in upper case`(code: String, expectedCode: String) = runTest {

@@ -37,6 +37,7 @@ class AirportsMcpServerTest {
             "list_countries",
             "get_region",
             "list_regions",
+            "airport_distance",
         )
 
         // When
@@ -65,10 +66,10 @@ class AirportsMcpServerTest {
 
     @ParameterizedTest(name = "{0} requests {2}")
     @ArgumentsSource(ToolRequestArgumentsProvider::class)
-    fun `when tool is called through the server then it sends its own request`(
+    fun `when tool is called through the server then it sends its own requests`(
         toolName: String,
         arguments: JsonObject,
-        expectedPath: String,
+        expectedPaths: List<String>,
     ) = runTest {
         // Given
         val engine = engineAnswering(body = "", status = HttpStatusCode.NotFound)
@@ -81,7 +82,8 @@ class AirportsMcpServerTest {
         }
 
         // Then
-        assertEquals(expectedPath, engine.requestHistory.single().url.encodedPath)
+        // Sorted, because a tool may send its requests at the same time.
+        assertEquals(expectedPaths, engine.requestHistory.map { it.url.encodedPath }.sorted())
     }
 
     private fun createTools(): List<Tool> =
@@ -102,11 +104,16 @@ class ToolRequestArgumentsProvider : ArgumentsProvider {
         parameters: ParameterDeclarations,
         context: ExtensionContext,
     ): Stream<out Arguments> = Stream.of(
-        Arguments.of("get_airport", arguments("code" to "BUD"), "/api/airports/BUD"),
-        Arguments.of("search_airports", arguments("country" to "HU"), "/api/countries/HU/airports"),
-        Arguments.of("get_country", arguments("code" to "HU"), "/api/countries/HU"),
-        Arguments.of("list_countries", arguments("name" to "Hungary"), "/api/countries"),
-        Arguments.of("get_region", arguments("code" to "HU-BU"), "/api/regions/HU-BU"),
-        Arguments.of("list_regions", arguments("country" to "HU"), "/api/countries/HU/regions"),
+        Arguments.of("get_airport", arguments("code" to "BUD"), listOf("/api/airports/BUD")),
+        Arguments.of("search_airports", arguments("country" to "HU"), listOf("/api/countries/HU/airports")),
+        Arguments.of("get_country", arguments("code" to "HU"), listOf("/api/countries/HU")),
+        Arguments.of("list_countries", arguments("name" to "Hungary"), listOf("/api/countries")),
+        Arguments.of("get_region", arguments("code" to "HU-BU"), listOf("/api/regions/HU-BU")),
+        Arguments.of("list_regions", arguments("country" to "HU"), listOf("/api/countries/HU/regions")),
+        Arguments.of(
+            "airport_distance",
+            arguments("from" to "LHR", "to" to "BUD"),
+            listOf("/api/airports/BUD", "/api/airports/LHR"),
+        ),
     )
 }

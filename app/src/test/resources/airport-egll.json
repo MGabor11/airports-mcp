@@ -1,0 +1,66 @@
+{
+    "data": {
+        "id": "EGLL",
+        "type": "airports",
+        "attributes": {
+            "name": "London Heathrow Airport",
+            "code": "EGLL",
+            "type": "large_airport",
+            "latitude": 51.470748,
+            "longitude": -0.459909,
+            "elevation": 83,
+            "gps_code": "EGLL",
+            "icao_code": "EGLL",
+            "iata_code": "LHR",
+            "local_code": null
+        },
+        "relationships": {
+            "country": {
+                "data": {
+                    "type": "countries",
+                    "id": "GB"
+                }
+            },
+            "region": {
+                "data": {
+                    "type": "regions",
+                    "id": "GB-ENG"
+                }
+            }
+        },
+        "links": {
+            "self": {
+                "href": "https://airportsapi.com/api/airports/24131"
+            }
+        }
+    },
+    "included": [
+        {
+            "id": "GB",
+            "type": "countries",
+            "attributes": {
+                "name": "United Kingdom",
+                "code": "GB",
+                "continent": "EU"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/countries/GB"
+                }
+            }
+        },
+        {
+            "id": "GB-ENG",
+            "type": "regions",
+            "attributes": {
+                "name": "England",
+                "code": "GB-ENG"
+            },
+            "links": {
+                "self": {
+                    "href": "https://airportsapi.com/api/regions/GB-ENG"
+                }
+            }
+        }
+    ]
+}

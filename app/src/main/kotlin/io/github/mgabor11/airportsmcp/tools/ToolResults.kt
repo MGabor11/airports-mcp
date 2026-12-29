@@ -34,17 +34,27 @@ internal fun successResult(lines: List<String>, structuredContent: JsonObject) =
  * Explains a failure to the model. [notFound] is the whole message for an unknown code. [notProven] is what the model
  * must not conclude when the API gave no usable answer.
  */
-internal fun ApiResult.Failure.toToolResult(notFound: String, notProven: String): CallToolResult = CallToolResult.error(
-    when (this) {
-        ApiResult.NotFound -> notFound
-        ApiResult.TimedOut -> "$SOURCE took too long to answer. Try again later."
-        ApiResult.RateLimited -> "$SOURCE received too many requests. Wait a minute before trying again."
-        ApiResult.InvalidCursor ->
-            "$SOURCE did not accept the cursor. Pass on the nextCursor of the previous page unchanged, or leave out " +
-                "the cursor to start again from the first page."
-        ApiResult.Unavailable ->
-            "$SOURCE could not be reached or did not give a usable answer. $notProven Try again later."
-    },
+internal fun ApiResult.Failure.toToolResult(notFound: String, notProven: String): CallToolResult =
+    CallToolResult.error(explain(notFound, notProven))
+
+/** The text of [toToolResult], for a tool that may have to explain more than one failure. */
+private fun ApiResult.Failure.explain(notFound: String, notProven: String): String = when (this) {
+    ApiResult.NotFound -> notFound
+    ApiResult.TimedOut -> "$SOURCE took too long to answer. Try again later."
+    ApiResult.RateLimited -> "$SOURCE received too many requests. Wait a minute before trying again."
+    ApiResult.InvalidCursor ->
+        "$SOURCE did not accept the cursor. Pass on the nextCursor of the previous page unchanged, or leave out " +
+            "the cursor to start again from the first page."
+    ApiResult.Unavailable ->
+        "$SOURCE could not be reached or did not give a usable answer. $notProven Try again later."
+}
+
+/** Explains why there is no airport for the [code]. */
+internal fun ApiResult.Failure.explainAirport(code: String): String = explain(
+    notFound = "$SOURCE has no airport under the code $code. It finds airports by IATA code or by its own " +
+        "main code, which is usually the ICAO code, so the airport may still exist under another code. City " +
+        "codes such as LON do not work.",
+    notProven = "This says nothing about whether the code $code exists.",
 )
 
 internal fun countryNotFound(code: String): String =

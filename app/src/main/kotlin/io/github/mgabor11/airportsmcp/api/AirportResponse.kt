@@ -12,8 +12,7 @@ internal data class AirportData(
         code = attributes.code,
         name = attributes.name,
         type = attributes.type,
-        latitude = attributes.latitude,
-        longitude = attributes.longitude,
+        coordinates = attributes.toCoordinates(),
         elevationFeet = attributes.elevation,
         iataCode = attributes.iataCode,
         icaoCode = attributes.icaoCode,
@@ -29,11 +28,15 @@ internal data class AirportAttributes(
     val name: String,
     val code: String,
     val type: String,
-    val latitude: Double,
-    val longitude: Double,
+    // Without a default, so null means unknown, but a missing field still counts as an answer we can't read.
+    val latitude: Double?,
+    val longitude: Double?,
     val elevation: Int? = null,
     @SerialName("iata_code") val iataCode: String? = null,
     @SerialName("icao_code") val icaoCode: String? = null,
     @SerialName("gps_code") val gpsCode: String? = null,
     @SerialName("local_code") val localCode: String? = null,
-)
+) {
+    fun toCoordinates(): Coordinates? =
+        if (latitude == null || longitude == null) null else Coordinates(latitude, longitude)
+}

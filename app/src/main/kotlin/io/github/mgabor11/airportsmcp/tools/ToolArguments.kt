@@ -18,6 +18,10 @@ internal const val CURSOR_ARGUMENT = "cursor"
 internal const val DEFAULT_LIMIT = 30
 internal const val MAX_LIMIT = 100
 
+/** Wide enough for every kind of code (BUD, LHBP, 00AK, HU-0001), and free of characters with a meaning in a URL. */
+private val airportPattern = Regex("[A-Za-z0-9-]{2,10}")
+private const val AIRPORT_RULE = "an airport code of 2 to 10 letters, digits or hyphens, for example BUD or LHBP"
+
 /** Also part of the input schemas, so that the model knows the limits before it calls a tool. */
 internal val nameLength = 2..100
 private val namePattern = Regex("[^,\\p{Cntrl}]{${nameLength.first},${nameLength.last}}")
@@ -85,6 +89,10 @@ internal fun ToolArguments.name(): String? = optionalText(
     namePattern,
     "2 to 100 characters without a comma, because $SOURCE reads a comma as \"or\"",
 )
+
+/** In upper case, the only form the API knows. */
+internal fun ToolArguments.requiredAirport(name: String): String? =
+    requiredText(name, airportPattern, AIRPORT_RULE)?.uppercase()
 
 /** In upper case, the only form the API knows. */
 internal fun ToolArguments.requiredCountry(name: String): String? =
