@@ -40,7 +40,7 @@ dependencies {
     testImplementation(libs.ktor.client.mock)
 
     // Connects a client to the server in the tests, as Claude would: to the built server against the real API, and to
-    // the server itself through pipes without the real API.
+    // the server itself, through pipes and over HTTP, without the real API.
     testImplementation(libs.mcp.kotlin.sdk.client)
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

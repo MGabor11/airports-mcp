@@ -10,6 +10,9 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.server.mcpStatelessStreamableHttp
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.ServerSocket
 
 private const val DEFAULT_PORT = 8080
 private const val MAX_PORT = 65_535
@@ -54,6 +57,19 @@ private fun parseHosts(text: String): List<String> =
         }
     }
 
+/**
+ * Throws an [IllegalArgumentException] with a message for the user if the server can't listen on this address, for
+ * example because another program uses the port. Ktor's CIO engine also reports that from a thread of its own, where
+ * we can't catch it, so without this check the user would get two stack traces.
+ */
+internal fun HttpSettings.requireUsableAddress() {
+    try {
+        ServerSocket().use { it.bind(InetSocketAddress(host, port)) }
+    } catch (e: IOException) {
+        throw IllegalArgumentException("Can't listen on HOST '$host' and PORT $port: ${e.message}", e)
+    }
+}
+
 /** Serves any number of clients over HTTP, until the program is stopped. */
 internal suspend fun serveHttp(server: Server, settings: HttpSettings) {
     createHttpServer(server, settings).startSuspend(wait = true)
@@ -74,7 +90,14 @@ private fun Application.airportsMcp(server: Server, allowedHosts: List<String>?)
     //
     // The SDK refuses a request for any other host with 403. Without that, a web page could point its own domain at
     // 127.0.0.1, and use the browser to talk to a server that only listens on this computer (DNS rebinding).
-    mcpStatelessStreamableHttp(path = "/mcp", allowedHosts = allowedHosts) { server }
+    //
+    // A browser also sends the site of the page as the Origin. The SDK stops checking that once it gets allowedHosts,
+    // so pass the origins too. It compares only the host names, so the scheme doesn't matter.
+    mcpStatelessStreamableHttp(
+        path = "/mcp",
+        allowedHosts = allowedHosts,
+        allowedOrigins = allowedHosts?.map { "https://$it" },
+    ) { server }
 
     routing {
         // Only says that this program runs. It doesn't ask airportsapi.com, because restarting us wouldn't repair that.

@@ -123,11 +123,11 @@ class ClientToolCallArgumentsProvider : ArgumentsProvider {
     )
 }
 
-private suspend fun Client.callTool(name: String, arguments: JsonObject): CallToolResult =
+internal suspend fun Client.callTool(name: String, arguments: JsonObject): CallToolResult =
     callTool(CallToolRequest(CallToolRequestParams(name = name, arguments = arguments)))
 
 /** The saved answers of the real API, by the path that asks for them. */
-private val savedSamples = mapOf(
+internal val savedSamples = mapOf(
     "/api/airports/BUD" to savedResponse("airport-lhbp.json"),
     "/api/airports/LHR" to savedResponse("airport-egll.json"),
     "/api/countries/HU/airports" to savedResponse("airports-hu-large-page-1.json"),

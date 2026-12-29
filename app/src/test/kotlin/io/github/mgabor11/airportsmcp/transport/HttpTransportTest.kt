@@ -16,9 +16,11 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.modelcontextprotocol.kotlin.sdk.server.Server
 import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertDoesNotThrow
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -30,13 +32,16 @@ import org.junit.jupiter.params.provider.Arguments
 import org.junit.jupiter.params.provider.ArgumentsProvider
 import org.junit.jupiter.params.provider.ArgumentsSource
 import org.junit.jupiter.params.support.ParameterDeclarations
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.util.stream.Stream
 
 private const val LIST_TOOLS = """{"jsonrpc":"2.0","id":1,"method":"tools/list"}"""
 
 /** The answers that a normal MCP client never sees. The client tests call the tools over HTTP. */
 @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-class HttpTransportTest {
+internal class HttpTransportTest {
 
     @Test
     fun `when health is requested then answer ok without calling the API`() {
@@ -86,24 +91,79 @@ class HttpTransportTest {
     }
 
     @Test
-    fun `when web page of another site calls the local server then refuse the request`() {
+    fun `when host is foreign and none are configured then refuse the request`() {
         // When
-        val actualStatus = requestStatus { baseUrl ->
+        val actualStatusLine = runBlocking {
+            AirportsApi(engineAnswering(body = ""), TEST_USER_AGENT).use { api ->
+                withHttpServer(createServer(api)) { baseUrl -> statusLineForHost(Url(baseUrl).port, "evil.example") }
+            }
+        }
+
+        // Then
+        assertEquals("HTTP/1.1 403 Forbidden", actualStatusLine)
+    }
+
+    @Test
+    fun `when host is not allowed then health still answers`() {
+        // When
+        val actualStatus = requestStatus(allowedHosts = listOf("example.com")) { baseUrl ->
+            get("$baseUrl/health").status
+        }
+
+        // Then
+        assertEquals(HttpStatusCode.OK, actualStatus)
+    }
+
+    @ParameterizedTest(name = "origin {1} with allowed hosts {0} gives {2}")
+    @ArgumentsSource(OriginArgumentsProvider::class)
+    fun `when web page calls the server then only answer pages of an allowed host`(
+        allowedHosts: List<String>?,
+        origin: String,
+        expectedStatus: HttpStatusCode,
+    ) {
+        // When
+        val actualStatus = requestStatus(allowedHosts) { baseUrl ->
             post("$baseUrl/mcp") {
                 listTools()
-                header(HttpHeaders.Origin, "https://evil.example")
+                header(HttpHeaders.Origin, origin)
             }.status
         }
 
         // Then
-        assertEquals(HttpStatusCode.Forbidden, actualStatus)
+        assertEquals(expectedStatus, actualStatus)
+    }
+
+    @Test
+    fun `when address is free then accept it and leave it free`() {
+        // Given
+        val settings = HttpSettings(port = ServerSocket(0).use { it.localPort })
+
+        // When & Then
+        repeat(2) { assertDoesNotThrow { settings.requireUsableAddress() } }
+    }
+
+    @Test
+    fun `when port is in use then throw IllegalArgumentException that names it`() {
+        ServerSocket().use { other ->
+            // Given
+            other.bind(InetSocketAddress("127.0.0.1", 0))
+            val settings = HttpSettings(port = other.localPort)
+
+            // When
+            val actualException = assertThrows(IllegalArgumentException::class.java) { settings.requireUsableAddress() }
+
+            // Then
+            // The rest of the message comes from the operating system.
+            val expectedStart = "Can't listen on HOST '127.0.0.1' and PORT ${other.localPort}: "
+            assertTrue(actualException.message.orEmpty().startsWith(expectedStart), actualException.message)
+        }
     }
 
     @ParameterizedTest(name = "{0} gives {1}")
     @ArgumentsSource(HttpSettingsArgumentsProvider::class)
     fun `when environment is valid then read the settings`(
         environment: Map<String, String>,
-        expectedSettings: Any,
+        expectedSettings: HttpSettings,
     ) {
         // When
         val actualSettings = readHttpSettings(environment)
@@ -151,6 +211,13 @@ class HttpTransportTest {
     }
 }
 
+/** Sends a request with this [host] as its Host header, which the HTTP client of the JDK doesn't let us choose. */
+private fun statusLineForHost(port: Int, host: String): String? = Socket("127.0.0.1", port).use { socket ->
+    val lines = listOf("POST /mcp HTTP/1.1", "Host: $host", "Connection: close", "Content-Length: 0", "", "")
+    socket.getOutputStream().apply { write(lines.joinToString("\r\n").toByteArray()) }.flush()
+    socket.getInputStream().bufferedReader().readLine()
+}
+
 /** Starts our web server on a free port, runs [block] with its address, and stops it. */
 internal suspend fun <T> withHttpServer(
     server: Server,
@@ -166,6 +233,22 @@ internal suspend fun <T> withHttpServer(
     }
 }
 
+class OriginArgumentsProvider : ArgumentsProvider {
+
+    override fun provideArguments(
+        parameters: ParameterDeclarations,
+        context: ExtensionContext,
+    ): Stream<out Arguments> {
+        val hosts = listOf("example.com", "127.0.0.1")
+        return Stream.of(
+            Arguments.of(null, "http://localhost:6274", HttpStatusCode.OK),
+            Arguments.of(null, "https://evil.example", HttpStatusCode.Forbidden),
+            Arguments.of(hosts, "https://example.com", HttpStatusCode.OK),
+            Arguments.of(hosts, "https://evil.example", HttpStatusCode.Forbidden),
+        )
+    }
+}
+
 class HttpSettingsArgumentsProvider : ArgumentsProvider {
 
     override fun provideArguments(
@@ -176,7 +259,7 @@ class HttpSettingsArgumentsProvider : ArgumentsProvider {
         // An empty list of hosts must not turn the check off.
         Arguments.of(mapOf("HOST" to "", "PORT" to " ", "ALLOWED_HOSTS" to ""), HttpSettings("127.0.0.1", 8080, null)),
         Arguments.of(mapOf("HOST" to "0.0.0.0", "PORT" to "1"), HttpSettings("0.0.0.0", 1, null)),
-        Arguments.of(mapOf("PORT" to "65535"), HttpSettings("127.0.0.1", 65_535, null)),
+        Arguments.of(mapOf("PORT" to " 65535 "), HttpSettings("127.0.0.1", 65_535, null)),
         Arguments.of(
             mapOf("ALLOWED_HOSTS" to "airports.example.com, localhost ,[::1]"),
             HttpSettings("127.0.0.1", 8080, listOf("airports.example.com", "localhost", "[::1]")),

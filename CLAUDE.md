@@ -30,10 +30,12 @@ remote clients at `/mcp`, with a health check at `/health`. Three environment va
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `8080` | The port to listen on |
-| `HOST` | `127.0.0.1` | The address to listen on; `0.0.0.0` accepts other computers |
-| `ALLOWED_HOSTS` | only localhost | The host names clients may use, separated by commas; any other gets a 403 |
+| `HOST` | `127.0.0.1` | The address to listen on; for other computers, use `0.0.0.0` and also set `ALLOWED_HOSTS` |
+| `ALLOWED_HOSTS` | only localhost | Allowed names, separated by commas; any other `Host` or `Origin` gets a 403 |
 
-It has no limits per client yet (AIR-012), so don't put it on a public address.
+`ALLOWED_HOSTS` only protects against web pages that use someone's browser (DNS rebinding). It is no login: any other
+client can send the host name it likes. There are no limits per client yet either (AIR-012), so don't put the server on
+a public address.
 
 Gradle itself runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`); the code is compiled with the JDK 21
 toolchain (`app/build.gradle.kts`). Gradle downloads either one if it is missing.

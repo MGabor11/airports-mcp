@@ -3,6 +3,7 @@ package io.github.mgabor11.airportsmcp
 import io.github.mgabor11.airportsmcp.api.AirportsApi
 import io.github.mgabor11.airportsmcp.transport.HttpSettings
 import io.github.mgabor11.airportsmcp.transport.readHttpSettings
+import io.github.mgabor11.airportsmcp.transport.requireUsableAddress
 import io.github.mgabor11.airportsmcp.transport.serveHttp
 import io.github.mgabor11.airportsmcp.transport.serveStdio
 import io.ktor.client.engine.java.Java
@@ -15,7 +16,7 @@ fun main(args: Array<String>) {
     System.setProperty("kotlin-logging.logStartupMessage", "false")
 
     val httpSettings = try {
-        chooseTransport(args.toList(), System.getenv())
+        chooseTransport(args.toList(), System.getenv())?.also { it.requireUsableAddress() }
     } catch (e: IllegalArgumentException) {
         System.err.println(e.message)
         exitProcess(1)
