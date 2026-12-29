@@ -9,20 +9,26 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.UserAgent
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.accept
-import io.ktor.client.request.get
 import io.ktor.client.request.parameter
-import io.ktor.client.statement.bodyAsText
+import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.appendPathSegments
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.IOException
+import kotlinx.io.readString
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 private const val BASE_URL = "https://airportsapi.com/api"
+
+/** A page of 100 airports, the longest answer we ask for, has about 60 KB (measured in December 2026). */
+internal const val MAX_BODY_BYTES = 256 * 1024
 
 /** Without this Accept header, the API answers an unknown code with an HTML page. */
 private val jsonApi = ContentType("application", "vnd.api+json")
@@ -126,17 +132,21 @@ internal class AirportsApi(
         // Only the expected failures are caught, so a CancellationException passes through. The timeouts come first,
         // because they are IOExceptions too.
         try {
-            val response = client.get(BASE_URL) {
+            // Unlike get(), this doesn't load the whole body into memory first, so readText can stop at the limit.
+            val statement = client.prepareGet(BASE_URL) {
                 // Ktor leaves a slash as it is unless told otherwise, and then a code could lead to another endpoint.
                 url { appendPathSegments(path, encodeSlash = true) }
                 accept(jsonApi)
                 query()
             }
-            when {
-                response.status == HttpStatusCode.NotFound -> ApiResult.NotFound
-                response.status == HttpStatusCode.TooManyRequests -> ApiResult.RateLimited
-                response.status.isSuccess() -> read(response.bodyAsText())
-                else -> ApiResult.Unavailable
+            statement.execute { response ->
+                when {
+                    response.status == HttpStatusCode.NotFound -> ApiResult.NotFound
+                    response.status == HttpStatusCode.TooManyRequests -> ApiResult.RateLimited
+                    response.status.isSuccess() ->
+                        response.bodyAsChannel().readText(MAX_BODY_BYTES)?.let(read) ?: ApiResult.Unavailable
+                    else -> ApiResult.Unavailable
+                }
             }
         } catch (_: HttpRequestTimeoutException) {
             ApiResult.TimedOut
@@ -155,6 +165,18 @@ internal class AirportsApi(
         // Ktor leaves an engine that was passed in open.
         engine.close()
     }
+}
+
+/**
+ * Returns everything in the channel as text, or null if that is more than [maxBytes]. It counts the bytes that arrive,
+ * because the Content-Length header can be missing.
+ */
+internal suspend fun ByteReadChannel.readText(maxBytes: Int): String? {
+    // One byte more than allowed is enough to know that there is too much.
+    val bytes = readBuffer(maxBytes + 1L)
+    // If the connection breaks between two reads, readBuffer returns the part it has, as if that were everything.
+    closedCause?.let { throw it }
+    return if (bytes.size > maxBytes) null else bytes.readString()
 }
 
 /** Brings the names of the [places] along, which saves a request for each of them. */

@@ -9,15 +9,15 @@ internal data class AirportData(
     val relationships: Relationships = Relationships(),
 ) {
     fun toAirport(included: List<IncludedPlace>) = Airport(
-        code = attributes.code,
-        name = attributes.name,
-        type = attributes.type,
+        code = attributes.code.toSafeText(),
+        name = attributes.name.toSafeText(),
+        type = attributes.type.toSafeText(),
         coordinates = attributes.toCoordinates(),
         elevationFeet = attributes.elevation,
-        iataCode = attributes.iataCode,
-        icaoCode = attributes.icaoCode,
-        gpsCode = attributes.gpsCode,
-        localCode = attributes.localCode,
+        iataCode = attributes.iataCode?.toSafeText(),
+        icaoCode = attributes.icaoCode?.toSafeText(),
+        gpsCode = attributes.gpsCode?.toSafeText(),
+        localCode = attributes.localCode?.toSafeText(),
         country = included.find(relationships.country),
         region = included.find(relationships.region),
     )

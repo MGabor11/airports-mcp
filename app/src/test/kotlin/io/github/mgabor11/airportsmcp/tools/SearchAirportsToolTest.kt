@@ -153,6 +153,52 @@ class SearchAirportsToolTest {
         assertEquals(expectedText, actualResult.text())
     }
 
+    @Test
+    fun `when texts are overlong and have line breaks then clean them in both parts of the result`() = runTest {
+        // Given
+        val dirty = "A\\n" + "b".repeat(300)
+        val clean = "A " + "b".repeat(197) + "…"
+        val place = """"attributes":{"name":"$dirty","code":"$dirty"}"""
+        val body = """
+            {
+                "data": [{
+                    "attributes": {
+                        "name":"$dirty","code":"$dirty","iata_code":"$dirty","type":"$dirty","latitude":1.5,"longitude":2.5
+                    },
+                    "relationships": {
+                        "country":{"data":{"type":"countries","id":"1"}},"region":{"data":{"type":"regions","id":"2"}}
+                    }
+                }],
+                "included": [{"type":"countries","id":"1",$place}, {"type":"regions","id":"2",$place}],
+                "meta": {}
+            }
+        """.trimIndent()
+        val expectedText = """
+            1 airport in total:
+            $clean | main $clean, IATA $clean | $clean | $clean ($clean), $clean ($clean)
+            Source: airportsapi.com
+        """.trimIndent()
+        val expectedPlace = """{"name":"$clean","code":"$clean"}"""
+        val expectedContent = Json.parseToJsonElement(
+            """
+            {
+                "airports": [{
+                    "name":"$clean","code":"$clean","iataCode":"$clean","type":"$clean",
+                    "country":$expectedPlace,"region":$expectedPlace
+                }],
+                "source": "airportsapi.com"
+            }
+            """,
+        )
+
+        // When
+        val actualResult = callTool(engineAnswering(body), hungary)
+
+        // Then
+        assertEquals(expectedText, actualResult.text())
+        assertEquals(expectedContent, actualResult.structuredContent)
+    }
+
     @ParameterizedTest(name = "no match for {0}")
     @ArgumentsSource(NoMatchesArgumentsProvider::class)
     fun `when no airport matches then return an empty list with a hint`(

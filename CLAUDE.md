@@ -93,6 +93,8 @@ Its documentation doesn't mention these. They were found by trying in December 2
   connection. No `print` or `println` (detekt fails the build on them); logs go to stderr. detekt can't see
   `System.out` or what a library writes, so check that a new library doesn't use stdout.
 - **Check tool input before using it**, above all before it becomes part of a URL.
+- **Don't trust text from the API**: every string that leaves the `api` package goes through `toSafeText()`, which
+  removes line breaks and limits the length. Nothing enforces this, so remember it for a new field.
 - **Expected failures are results**: a missing argument, an unknown code, a timeout or an API error returns
   `isError = true` with a message the model can explain. Never return a stack trace.
 - **Rethrow `CancellationException`** before any broad `catch` in suspending code.
