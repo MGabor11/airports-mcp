@@ -17,9 +17,9 @@ import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequestParams
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.io.asSink
 import kotlinx.io.asSource
 import kotlinx.io.buffered
@@ -37,12 +37,15 @@ import org.junit.jupiter.params.support.ParameterDeclarations
 import java.nio.channels.Channels
 import java.nio.channels.Pipe
 import java.util.stream.Stream
+import kotlin.time.Duration.Companion.seconds
+
+private val STOP_TIMEOUT = 5.seconds
 
 /**
  * A real MCP client talks to our server over two pipes, which take the place of stdin and stdout. The server runs
  * the same serveStdio as the installed program, and the API answers from the saved samples.
  *
- * Reads on a pipe can't be interrupted, so a broken test would hang without the timeout of its own.
+ * This is real input and output, so a broken server could leave a test waiting for ever without the timeout.
  */
 @Timeout(value = 30, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 class AirportsMcpServerClientTest {
@@ -94,7 +97,7 @@ class AirportsMcpServerClientTest {
     }
 }
 
-/** The tool calls with a saved sample for each of the seven tools. [listName] is null for a single item. */
+/** One call of every tool: its name and arguments, a part of the text, and the name of its list if it gives one. */
 class ClientToolCallArgumentsProvider : ArgumentsProvider {
 
     override fun provideArguments(
@@ -120,7 +123,7 @@ class ClientToolCallArgumentsProvider : ArgumentsProvider {
         Arguments.of(
             "airport_distance",
             arguments("from" to "BUD", "to" to "LHR"),
-            "Budapest Liszt Ferenc International Airport (LHBP)",
+            "Budapest Liszt Ferenc International Airport (LHBP) to London Heathrow Airport (EGLL): 1489.5 km",
             null,
         ),
     )
@@ -133,37 +136,38 @@ private fun <T> withClientOfSamples(block: suspend (Client) -> T): T =
     }
 
 /**
- * Connects a client to a server with [api] through two pipes, runs [block], and returns when the server has ended.
- * The server ends when the client disconnects, so the wait also checks that serveStdio returns.
+ * Connects a client to a server with [api] through two pipes, and runs [block]. Afterwards it disconnects the client,
+ * and fails if that doesn't end the server: the installed program would keep running without a client.
  */
 private fun <T> withConnectedClient(api: AirportsApi, block: suspend (Client) -> T): T = runBlocking {
-    // The client writes to the first pipe and reads from the second. The server does the opposite.
     val toServer = Pipe.open()
     val toClient = Pipe.open()
-    val client = Client(Implementation(name = "pipe-test-client", version = "1.0.0"))
-    coroutineScope {
-        val server = launch(Dispatchers.IO) {
+    try {
+        val serving = launch(Dispatchers.IO) {
             serveStdio(
                 server = createServer(api),
                 input = Channels.newInputStream(toServer.source()),
                 output = Channels.newOutputStream(toClient.sink()),
             )
         }
+        val client = Client(Implementation(name = "pipe-test", version = "1.0.0"))
+        val transport = StdioClientTransport(
+            input = Channels.newInputStream(toClient.source()).asSource().buffered(),
+            output = Channels.newOutputStream(toServer.sink()).asSink().buffered(),
+        )
         val result = try {
-            client.connect(
-                StdioClientTransport(
-                    input = Channels.newInputStream(toClient.source()).asSource().buffered(),
-                    output = Channels.newOutputStream(toServer.sink()).asSink().buffered(),
-                ),
-            )
+            client.connect(transport)
             block(client)
         } finally {
-            // Closing the client closes its side of the pipes. Closing the sink as well also covers a failed connect.
             client.close()
-            toServer.sink().close()
         }
-        server.join()
+        // Only the client may close the pipe to the server before this, or it would prove nothing.
+        checkNotNull(withTimeoutOrNull(STOP_TIMEOUT) { serving.join() }) {
+            "The server kept running after the client disconnected"
+        }
         result
+    } finally {
+        listOf(toServer.source(), toServer.sink(), toClient.source(), toClient.sink()).forEach { it.close() }
     }
 }
 
