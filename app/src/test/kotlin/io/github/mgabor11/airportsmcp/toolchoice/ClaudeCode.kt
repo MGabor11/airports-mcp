@@ -1,6 +1,6 @@
 package io.github.mgabor11.airportsmcp.toolchoice
 
-import io.github.mgabor11.airportsmcp.realapi.gradleProperty
+import io.github.mgabor11.airportsmcp.gradleProperty
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject

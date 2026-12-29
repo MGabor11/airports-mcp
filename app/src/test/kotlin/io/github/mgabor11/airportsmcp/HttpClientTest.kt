@@ -75,7 +75,8 @@ internal class HttpClientTest : AirportsMcpServerClientTest() {
     }
 }
 
-private suspend fun <T> withHttpClient(baseUrl: String, block: suspend (Client) -> T): T =
+/** Runs [block] with a client that is connected to the server at [baseUrl]. */
+internal suspend fun <T> withHttpClient(baseUrl: String, block: suspend (Client) -> T): T =
     HttpClient(Java) { install(SSE) }.use { httpClient ->
         val client = Client(Implementation(name = "http-test", version = "1.0.0"))
         try {

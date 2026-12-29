@@ -31,7 +31,7 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-private const val BASE_URL = "https://airportsapi.com/api"
+internal const val DEFAULT_API_URL = "https://airportsapi.com/api"
 
 /** A page of 100 airports, the longest answer we ask for, has about 60 KB (measured in December 2026). */
 internal const val MAX_BODY_BYTES = 256 * 1024
@@ -60,6 +60,8 @@ internal sealed interface CachedAnswer {
 internal class AirportsApi(
     private val engine: HttpClientEngine,
     userAgent: String,
+    /** Only the start-up code may choose another address, never the input of a tool. */
+    private val baseUrl: String = DEFAULT_API_URL,
     timeout: Duration = 10.seconds,
     private val cache: ExpiringCache<String, CachedAnswer> = ExpiringCache(),
     private val limiter: RateLimiter = RateLimiter(),
@@ -155,7 +157,7 @@ internal class AirportsApi(
         read: (String) -> ApiResult<T>,
     ): ApiResult<T> {
         val request = HttpRequestBuilder().apply {
-            url(BASE_URL)
+            url(baseUrl)
             // Ktor leaves a slash as it is unless told otherwise, and then a code could lead to another endpoint.
             url { appendPathSegments(path, encodeSlash = true) }
             accept(jsonApi)

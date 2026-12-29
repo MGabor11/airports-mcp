@@ -1,5 +1,7 @@
-package io.github.mgabor11.airportsmcp.realapi
+package io.github.mgabor11.airportsmcp.e2e
 
+import io.github.mgabor11.airportsmcp.endsByItself
+import io.github.mgabor11.airportsmcp.startInstalledServer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -18,21 +20,23 @@ private const val CALL_ID = 2
  * Reads the raw output of the server. The client of the MCP SDK skips a line it can't read, so a test with that client
  * would not notice a stray println, but another client may break on it.
  */
-@Tag(REAL_API)
+@Tag(E2E)
 // In a thread of its own, because nothing can interrupt a thread that waits for a line of the server.
 @Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
-class StdioRealApiTest {
+class StdioE2eTest {
 
+    private lateinit var api: FakeApi
     private lateinit var process: Process
 
     @BeforeEach
     fun start() {
-        process = startInstalledServer()
+        api = FakeApi()
+        process = startInstalledServer(environment = api.environment)
     }
 
     @AfterEach
     fun stop() {
-        process.destroyForcibly().waitFor()
+        api.use { if (::process.isInitialized) process.destroyForcibly().waitFor() }
     }
 
     @Test
@@ -40,7 +44,7 @@ class StdioRealApiTest {
         // Given
         val messages = listOf(
             """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18",""" +
-                """"capabilities":{},"clientInfo":{"name":"real-api-test","version":"1.0.0"}}}""",
+                """"capabilities":{},"clientInfo":{"name":"e2e-test","version":"1.0.0"}}}""",
             """{"jsonrpc":"2.0","method":"notifications/initialized"}""",
             """{"jsonrpc":"2.0","id":$CALL_ID,"method":"tools/call",""" +
                 """"params":{"name":"get_airport","arguments":{"code":"BUD"}}}""",
