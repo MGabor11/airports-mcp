@@ -7,8 +7,8 @@ internal data class Airport(
     val name: String,
     /** For example `large_airport`, `heliport` or `closed`. */
     val type: String,
-    val latitude: Double,
-    val longitude: Double,
+    /** Null if the API doesn't know where the airport is. */
+    val coordinates: Coordinates?,
     val elevationFeet: Int?,
     val iataCode: String?,
     val icaoCode: String?,
@@ -16,6 +16,14 @@ internal data class Airport(
     val localCode: String?,
     val country: Place?,
     val region: Place?,
+)
+
+/** A place on the map, in degrees. One class for both numbers, so that nobody can have only half a position. */
+internal data class Coordinates(
+    /** North is positive. */
+    val latitude: Double,
+    /** East is positive. */
+    val longitude: Double,
 )
 
 /** What to search airports by. An airport has to match everything that isn't null. */

@@ -8,9 +8,10 @@ An MCP server in Kotlin/JVM that lets an AI assistant look up airports, countrie
 [airportsapi.com](https://airportsapi.com). It is also a learning project: the user writes much of the code by
 hand, so explain the why, and don't implement more than was asked.
 
-**Current state**: a stdio MCP server (`app/`, package `io.github.mgabor11.airportsmcp`) with six tools:
-`get_airport`, `search_airports`, `get_country`, `list_countries`, `get_region` and `list_regions`. More tools and
-hosting arrive ticket by ticket; the GitHub issues are the roadmap. Check the code before assuming something exists.
+**Current state**: a stdio MCP server (`app/`, package `io.github.mgabor11.airportsmcp`) with seven tools:
+`get_airport`, `search_airports`, `get_country`, `list_countries`, `get_region`, `list_regions` and
+`airport_distance`. More tools and hosting arrive ticket by ticket; the GitHub issues are the roadmap. Check the code
+before assuming something exists.
 
 ## Commands
 
@@ -39,9 +40,10 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
 | `AirportsMcpServer.kt` | Server info, capabilities, list of tools | exists |
 | `transport/StdioTransport.kt` | Serve one local client | exists |
 | `transport/HttpTransport.kt` | Serve remote clients | AIR-011 |
-| `tools/<Name>Tool.kt` | One tool: schema, input checks, wording of the result | six exist |
+| `tools/<Name>Tool.kt` | One tool: schema, input checks, wording of the result | seven exist |
 | `tools/ToolArguments.kt`, `ToolSchemas.kt`, `ToolResults.kt` | Shared: input checks, schemas, lists, errors | exists |
 | `tools/CountryFormat.kt`, `RegionFormat.kt` | How a country or region looks in a result | exists |
+| `tools/GreatCircleDistance.kt` | Distance between two coordinates, pure functions | exists |
 | `api/AirportsApi.kt` and its models | HTTP and airportsapi.com, no MCP types | exists |
 
 `tools` may use `api`, but `api` never uses `tools` or the MCP SDK. Create a package only when it gets its first file.

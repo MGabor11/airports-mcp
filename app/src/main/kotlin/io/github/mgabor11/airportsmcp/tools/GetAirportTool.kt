@@ -7,12 +7,10 @@ import io.modelcontextprotocol.kotlin.sdk.server.Server
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.ToolAnnotations
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
+import io.modelcontextprotocol.kotlin.sdk.types.error
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-
-/** Wide enough for every kind of code (BUD, LHBP, 00AK, HU-0001), and free of characters with a meaning in a URL. */
-private val codePattern = Regex("[A-Za-z0-9-]{2,10}")
 
 private val getAirportInputSchema = ToolSchema(
     properties = buildJsonObject {
@@ -36,14 +34,14 @@ private val getAirportOutputSchema = ToolSchema(
         putProperty("gpsCode", "string", "The code used in GPS databases.")
         putProperty("localCode", "string", "The code used within the country.")
         putProperty("type", "string", "For example large_airport, small_airport, heliport, or closed.")
-        putProperty("latitude", "number", "In degrees, north is positive.")
-        putProperty("longitude", "number", "In degrees, east is positive.")
+        putProperty("latitude", "number", "In degrees, north is positive. Left out if unknown.")
+        putProperty("longitude", "number", "In degrees, east is positive. Left out if unknown.")
         putProperty("elevationFeet", "integer", "Feet above sea level. Left out if unknown.")
         putPlaceSchema("country")
         putPlaceSchema("region")
         putProperty("source", "string", "Where the data comes from.")
     },
-    required = listOf("name", "code", "type", "latitude", "longitude", "source"),
+    required = listOf("name", "code", "type", "source"),
 )
 
 internal fun Server.addGetAirportTool(api: AirportsApi) {
@@ -63,22 +61,13 @@ internal fun Server.addGetAirportTool(api: AirportsApi) {
 /** Kept apart from the MCP registration, so a test can call it without a server. */
 internal suspend fun getAirport(api: AirportsApi, arguments: JsonObject?): CallToolResult {
     val reader = ToolArguments(arguments)
-    val code = reader.requiredText(
-        CODE_ARGUMENT,
-        codePattern,
-        "an airport code of 2 to 10 letters, digits or hyphens, for example BUD or LHBP",
-    )?.uppercase()
+    val code = reader.requiredAirport(CODE_ARGUMENT)
     // Without a code there always is an error, but the compiler can't know that.
     if (code == null) return checkNotNull(reader.error())
 
     return when (val result = api.findAirport(code)) {
         is ApiResult.Success -> successResult(result.value.toLines(), result.value.toStructuredContent())
-        is ApiResult.Failure -> result.toToolResult(
-            notFound = "$SOURCE has no airport under the code $code. It finds airports by IATA code or by its own " +
-                "main code, which is usually the ICAO code, so the airport may still exist under another code. City " +
-                "codes such as LON do not work.",
-            notProven = "This says nothing about whether the code $code exists.",
-        )
+        is ApiResult.Failure -> CallToolResult.error(result.explainAirport(code))
     }
 }
 
@@ -94,7 +83,7 @@ private fun Airport.toLines(): List<String> {
         name,
         "Codes: ${codes.joinToString()}",
         "Type: ${if (type == "closed") "closed, no longer in use" else type.replace('_', ' ')}",
-        "Coordinates: ${latitude.toPlainText()}, ${longitude.toPlainText()}",
+        coordinates?.let { "Coordinates: ${it.latitude.toPlainText()}, ${it.longitude.toPlainText()}" },
         elevationFeet?.let { "Elevation: $it ft" },
         country?.let { "Country: ${it.name} (${it.code})" },
         region?.let { "Region: ${it.name} (${it.code})" },
@@ -113,8 +102,10 @@ private fun Airport.toStructuredContent(): JsonObject = buildJsonObject {
     gpsCode?.let { put("gpsCode", it) }
     localCode?.let { put("localCode", it) }
     put("type", type)
-    put("latitude", latitude)
-    put("longitude", longitude)
+    coordinates?.let {
+        put("latitude", it.latitude)
+        put("longitude", it.longitude)
+    }
     elevationFeet?.let { put("elevationFeet", it) }
     country?.let { putPlace("country", it) }
     region?.let { putPlace("region", it) }

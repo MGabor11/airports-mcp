@@ -1,6 +1,7 @@
 package io.github.mgabor11.airportsmcp
 
 import io.github.mgabor11.airportsmcp.api.AirportsApi
+import io.github.mgabor11.airportsmcp.tools.addAirportDistanceTool
 import io.github.mgabor11.airportsmcp.tools.addGetAirportTool
 import io.github.mgabor11.airportsmcp.tools.addGetCountryTool
 import io.github.mgabor11.airportsmcp.tools.addGetRegionTool
@@ -29,5 +30,6 @@ internal fun createServer(api: AirportsApi): Server {
     server.addListCountriesTool(api)
     server.addGetRegionTool(api)
     server.addListRegionsTool(api)
+    server.addAirportDistanceTool(api)
     return server
 }
