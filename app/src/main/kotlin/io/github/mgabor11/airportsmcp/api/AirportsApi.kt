@@ -197,5 +197,7 @@ private fun <D, T> PageResponse<D>.toResult(
     // The model is told to send this back, so it must not be able to carry any other text. Without it, the list would
     // look complete, so the whole answer is of no use.
     meta.nextCursor?.matches(cursorPattern) == false -> ApiResult.Unavailable
+    // Thousands of tiny items would fit in the size limit, but flood the model.
+    data.size > request.limit -> ApiResult.Unavailable
     else -> ApiResult.Success(Page(items = data.map { convert(it, included) }, nextCursor = meta.nextCursor))
 }

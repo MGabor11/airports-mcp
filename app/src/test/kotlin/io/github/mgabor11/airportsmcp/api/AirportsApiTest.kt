@@ -214,6 +214,30 @@ class AirportsApiTest {
     }
 
     @Test
+    fun `when page has more airports than requested then return unavailable`() = runTest {
+        // Given
+        val api = AirportsApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")), TEST_USER_AGENT)
+
+        // When
+        val actualResult = api.use { it.searchAirports(AirportFilter(country = "HU"), PageRequest(limit = 1)) }
+
+        // Then
+        assertEquals(ApiResult.Unavailable, actualResult)
+    }
+
+    @Test
+    fun `when page has exactly as many airports as requested then return them`() = runTest {
+        // Given
+        val api = AirportsApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")), TEST_USER_AGENT)
+
+        // When
+        val actualResult = api.use { it.searchAirports(AirportFilter(country = "HU"), PageRequest(limit = 2)) }
+
+        // Then
+        assertEquals(2, actualResult.page().items.size)
+    }
+
+    @Test
     fun `when no airport matches then return an empty page`() = runTest {
         // Given
         val body = """{"data":[],"links":[],"meta":{"per_page":30,"next_cursor":null,"prev_cursor":null}}"""
