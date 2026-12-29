@@ -58,9 +58,11 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
   can call without a server.
 - Every airport tool has a `title`, `readOnlyHint = true` and `openWorldHint = true`.
 - A successful result has short text for the model, and `structuredContent` that matches the tool's `outputSchema`.
+- Some clients, such as Claude Code, show the model only `structuredContent`. So everything the model needs to know must
+  be in there too, for example a hint or a warning in `note`.
 - An error has only text and `isError = true`.
 - A list tool takes `limit` (1 to 100, default 30) and `cursor`, and returns `nextCursor` if there is more. No matches
-  is a success with an empty list and a hint, not an error.
+  is a success with an empty list and a hint in `note`, not an error.
 
 ## Quirks of airportsapi.com
 

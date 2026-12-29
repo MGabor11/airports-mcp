@@ -9,12 +9,10 @@ import io.ktor.http.HttpStatusCode
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtensionContext
@@ -115,15 +113,13 @@ class ListRegionsToolTest {
     ) = runTest {
         // Given
         val body = """{"data":[],"links":[],"meta":{"next_cursor":null,"prev_cursor":null}}"""
+        val outputSchema = registeredTool { addListRegionsTool(it) }.outputSchema
 
         // When
         val actualResult = callTool(engineAnswering(body), arguments)
 
         // Then
-        assertEquals("$expectedHint\nSource: airportsapi.com", actualResult.text())
-        assertEquals(false, actualResult.isError)
-        assertEquals(JsonArray(emptyList()), actualResult.structuredContent?.get("regions"))
-        assertNull(actualResult.structuredContent?.get("nextCursor"))
+        assertNoMatches(expectedHint, "regions", outputSchema, actualResult)
     }
 
     @ParameterizedTest(name = "arguments {0} are refused")

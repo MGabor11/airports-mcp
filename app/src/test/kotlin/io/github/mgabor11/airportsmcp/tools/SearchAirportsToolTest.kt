@@ -160,15 +160,13 @@ class SearchAirportsToolTest {
         expectedHint: String,
     ) = runTest {
         // Given
-        val expectedContent = Json.parseToJsonElement("""{"airports":[],"source":"airportsapi.com"}""")
+        val outputSchema = registeredTool { addSearchAirportsTool(it) }.outputSchema
 
         // When
         val actualResult = callTool(engineAnswering(EMPTY_PAGE), arguments)
 
         // Then
-        assertEquals("$expectedHint\nSource: airportsapi.com", actualResult.text())
-        assertEquals(false, actualResult.isError)
-        assertEquals(expectedContent, actualResult.structuredContent)
+        assertNoMatches(expectedHint, "airports", outputSchema, actualResult)
     }
 
     @Test
