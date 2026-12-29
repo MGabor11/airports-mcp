@@ -1,6 +1,7 @@
 package io.github.mgabor11.airportsmcp
 
 import io.github.mgabor11.airportsmcp.api.AirportsApi
+import io.github.mgabor11.airportsmcp.server.createServer
 import io.github.mgabor11.airportsmcp.transport.serveStdio
 import io.modelcontextprotocol.kotlin.sdk.client.Client
 import io.modelcontextprotocol.kotlin.sdk.client.StdioClientTransport

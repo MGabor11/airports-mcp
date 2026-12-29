@@ -1,9 +1,12 @@
-package io.github.mgabor11.airportsmcp
+package io.github.mgabor11.airportsmcp.di
 
 import io.github.mgabor11.airportsmcp.api.AirportsApi
 import io.github.mgabor11.airportsmcp.api.CachedAnswer
 import io.github.mgabor11.airportsmcp.api.ExpiringCache
 import io.github.mgabor11.airportsmcp.api.RateLimiter
+import io.github.mgabor11.airportsmcp.server.SERVER_NAME
+import io.github.mgabor11.airportsmcp.server.SERVER_VERSION
+import io.github.mgabor11.airportsmcp.server.createServer
 import io.ktor.client.engine.java.Java
 import org.koin.core.module.Module
 import org.koin.dsl.module

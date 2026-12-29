@@ -3,7 +3,7 @@ package io.github.mgabor11.airportsmcp.transport
 import io.github.mgabor11.airportsmcp.api.AirportsApi
 import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnswering
-import io.github.mgabor11.airportsmcp.createServer
+import io.github.mgabor11.airportsmcp.server.createServer
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.java.Java
 import io.ktor.client.request.HttpRequestBuilder

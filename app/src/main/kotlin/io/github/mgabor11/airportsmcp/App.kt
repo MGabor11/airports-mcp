@@ -1,6 +1,7 @@
 package io.github.mgabor11.airportsmcp
 
 import io.github.mgabor11.airportsmcp.api.readApiUrl
+import io.github.mgabor11.airportsmcp.di.serverModule
 import io.github.mgabor11.airportsmcp.transport.HttpSettings
 import io.github.mgabor11.airportsmcp.transport.readHttpSettings
 import io.github.mgabor11.airportsmcp.transport.requireUsableAddress

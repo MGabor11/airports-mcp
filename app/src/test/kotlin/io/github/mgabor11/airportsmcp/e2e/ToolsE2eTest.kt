@@ -8,8 +8,8 @@ import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo
 import io.github.mgabor11.airportsmcp.ClientToolCallArgumentsProvider
 import io.github.mgabor11.airportsmcp.InstalledServer
-import io.github.mgabor11.airportsmcp.SERVER_NAME
-import io.github.mgabor11.airportsmcp.SERVER_VERSION
+import io.github.mgabor11.airportsmcp.server.SERVER_NAME
+import io.github.mgabor11.airportsmcp.server.SERVER_VERSION
 import io.github.mgabor11.airportsmcp.tools.allToolNames
 import io.github.mgabor11.airportsmcp.tools.arguments
 import io.github.mgabor11.airportsmcp.tools.assertError

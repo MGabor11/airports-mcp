@@ -1,4 +1,4 @@
-package io.github.mgabor11.airportsmcp
+package io.github.mgabor11.airportsmcp.server
 
 import io.github.mgabor11.airportsmcp.api.AirportsApi
 import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT

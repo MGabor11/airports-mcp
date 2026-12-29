@@ -2,6 +2,7 @@ package io.github.mgabor11.airportsmcp
 
 import io.github.mgabor11.airportsmcp.api.AirportsApi
 import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
+import io.github.mgabor11.airportsmcp.server.createServer
 import io.github.mgabor11.airportsmcp.tools.arguments
 import io.github.mgabor11.airportsmcp.tools.text
 import io.github.mgabor11.airportsmcp.transport.withHttpServer
