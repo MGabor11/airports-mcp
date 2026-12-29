@@ -20,6 +20,7 @@ before assuming something exists.
 ./gradlew test --tests "*.GetAirportToolTest"     # one test class
 ./gradlew detektMain                              # only detekt on the main code, all rules included
 ./gradlew realApiTest                             # test the built server against the real API; not part of build
+./gradlew toolChoiceTest                          # ask a Claude model questions that need the tools; not part of build
 ./gradlew installDist                             # build the server; start it with app/build/install/app/bin/app
 ```
 
@@ -33,6 +34,17 @@ the Kotlin version, so update the two together.
 
 `.github/workflows/real-api.yml` runs `./gradlew realApiTest` every Monday, or by hand. If it fails, first check whether
 airportsapi.com is down or has changed.
+
+`./gradlew toolChoiceTest` checks that a model picks the right tool. Run it after changing the name, description or
+result of a tool, but not more often than needed: it uses the limits of the user's Claude plan. It starts Claude Code
+with Haiku 5.5, or with another model through `-PclaudeModel=<id>`. A run asks 18 to 27 short questions, worth about
+$0.01 at API prices (measured in December 2026). **Never let it cost money**: it only accepts the login of a Claude
+plan, and no API key or cloud account.
+
+`.github/workflows/tool-choice.yml` runs it by hand, with the token from `claude setup-token` as
+`CLAUDE_CODE_OAUTH_TOKEN`. That is a secret of the GitHub environment `claude`, which is limited to `main`. Never store
+it as a secret of the repository. With GitHub Free, environments need a public repository, so until then only run the
+tests locally.
 
 ## Structure
 
@@ -87,7 +99,8 @@ Its documentation doesn't mention these. They were found by trying in December 2
 - **Write for the model**: a tool description says when to use the tool; a result is short, not raw JSON.
 - **Dependencies** go through `gradle/libs.versions.toml` with a pinned version. Ask before adding one.
 - **Tests** follow the `unit-test-generator` skill and never call the real API in `./gradlew build`. Only tests tagged
-  `real-api` may, in the `realapi` test package. Keep those few, and check only facts that stay true.
+  `real-api` or `tool-choice` may, in the `realapi` and `toolchoice` test packages. Keep those few, and check only
+  facts that stay true.
 - The repository will become public: no secrets, personal data or local paths in any commit.
 
 ## Tickets, branches and commits

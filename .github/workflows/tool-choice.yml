@@ -1,0 +1,63 @@
+name: Tool choice
+
+# Asks a Claude model questions that need our tools. It only runs by hand, because each run counts towards the limits of
+# the Claude plan behind the token. Start it after changing the name, description or result of a tool.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: The model to ask
+        default: claude-haiku-5-5
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  tool-choice:
+    name: Test with a Claude model
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Holds the token, and only gives it to runs on main. A secret of the whole repository could be read by a workflow
+    # on any branch, before anyone has reviewed it.
+    environment: claude
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The same setup as in ci.yml, which explains it.
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      # A fixed version, so a failure comes from our tools or the model, and not from an update.
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code@2.1.358
+
+      # The token comes from `claude setup-token`. Never add an API key here: that would cost money for each run, and
+      # the tests refuse it.
+      - name: Test with a Claude model
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          MODEL: ${{ inputs.model }}
+        run: ./gradlew toolChoiceTest -PclaudeModel="$MODEL"
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 7
