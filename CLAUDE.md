@@ -61,6 +61,8 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
 | `tools/CountryFormat.kt`, `RegionFormat.kt` | How a country or region looks in a result | exists |
 | `tools/GreatCircleDistance.kt` | Distance between two coordinates, pure functions | exists |
 | `api/AirportsApi.kt` and its models | HTTP and airportsapi.com, no MCP types | exists |
+| `api/ExpiringCache.kt` | Remember answers in memory, with an expiry and a size limit | exists |
+| `api/RateLimiter.kt` | Count the requests, and say when there is room for another one | exists |
 
 `tools` may use `api`, but `api` never uses `tools` or the MCP SDK. Create a package only when it gets its first file.
 
@@ -85,6 +87,8 @@ Its documentation doesn't mention these. They were found by trying in December 2
 - A cursor it can't read gives the first page with status 200, so `AirportsApi` checks for `prev_cursor`.
 - `filter[code]` matches a part of the main code, never the IATA code.
 - A comma in a filter means "or".
+- The published limits are 150 requests per minute per endpoint and 300 in total. An endpoint is a route, not a URL:
+  `airports/BUD` and `airports/LHR` count together, `countries/HU/airports` separately. A 404 counts too.
 - The name filter respects accents, and never finds a capital letter with an accent (`rebro` finds Örebro).
 
 ## Conventions
@@ -98,6 +102,8 @@ Its documentation doesn't mention these. They were found by trying in December 2
   is a cursor: it is checked against `cursorPattern`, because a shortened cursor no longer works.
 - **Expected failures are results**: a missing argument, an unknown code, a timeout or an API error returns
   `isError = true` with a message the model can explain. Never return a stack trace.
+- **Cache only what stays true**: a usable answer (24 hours) or a 404 (10 minutes), never another failure. Every request
+  goes through `fetch` in `AirportsApi`, which takes care of the cache and the limits.
 - **Rethrow `CancellationException`** before any broad `catch` in suspending code.
 - **Write for the model**: a tool description says when to use the tool; a result is short, not raw JSON.
 - **Dependencies** go through `gradle/libs.versions.toml` with a pinned version. Ask before adding one.

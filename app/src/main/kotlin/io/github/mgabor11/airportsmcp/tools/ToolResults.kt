@@ -12,8 +12,14 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlin.math.ceil
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 internal const val SOURCE = "airportsapi.com"
+
+/** How exactly a message says how long to wait. */
+private val WAIT_STEP = 10.seconds
 
 /** A result with the text in [lines]. CallToolResult.success() has no parameter for structured content. */
 internal fun successResult(lines: List<String>, structuredContent: JsonObject) = CallToolResult(
@@ -33,13 +39,19 @@ internal fun ApiResult.Failure.toToolResult(notFound: String, notProven: String)
 private fun ApiResult.Failure.explain(notFound: String, notProven: String): String = when (this) {
     ApiResult.NotFound -> notFound
     ApiResult.TimedOut -> "$SOURCE took too long to answer. Try again later."
-    ApiResult.RateLimited -> "$SOURCE received too many requests. Wait a minute before trying again."
+    is ApiResult.RateLimited -> {
+        val wait = retryAfter?.let { "about ${it.roundUpToTenSeconds()} seconds" } ?: "a minute"
+        "$SOURCE received too many requests. Wait $wait before trying again."
+    }
     ApiResult.InvalidCursor ->
         "$SOURCE did not accept the cursor. Pass on the nextCursor of the previous page unchanged, or leave out " +
             "the cursor to start again from the first page."
     ApiResult.Unavailable ->
         "$SOURCE could not be reached or did not give a usable answer. $notProven Try again later."
 }
+
+/** Rounded, so that two requests at the same time don't end in two messages that are almost the same. */
+private fun Duration.roundUpToTenSeconds(): Long = (WAIT_STEP * ceil(this / WAIT_STEP)).inWholeSeconds
 
 /** Explains why there is no airport for the [code]. */
 internal fun ApiResult.Failure.explainAirport(code: String): String = explain(
