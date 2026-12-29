@@ -1,4 +1,4 @@
-package io.github.mgabor11.airportsmcp.claude
+package io.github.mgabor11.airportsmcp.toolchoice
 
 import io.github.mgabor11.airportsmcp.realapi.gradleProperty
 import kotlinx.serialization.json.Json
@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 
 /** The JUnit tag that keeps these tests out of `./gradlew build`. The same as in app/build.gradle.kts. */
-internal const val CLAUDE = "claude"
+internal const val TOOL_CHOICE = "tool-choice"
 
 private const val MAX_SECONDS = 120L
 

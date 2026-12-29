@@ -81,11 +81,11 @@ tasks.check {
 val realApiTag = "real-api"
 
 /** The JUnit tag of the tests that ask a Claude model. */
-val claudeTag = "claude"
+val toolChoiceTag = "tool-choice"
 
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
-    useJUnitPlatform { excludeTags(realApiTag, claudeTag) }
+    useJUnitPlatform { excludeTags(realApiTag, toolChoiceTag) }
 }
 
 /** Runs only the tests with this [tag], which start the server that installDist creates. */
@@ -124,9 +124,9 @@ tasks.register<Test>("realApiTest") {
 }
 
 // Not a part of check or build either: it uses up the limits of a Claude plan, and a model doesn't always answer alike.
-tasks.register<Test>("claudeTest") {
+tasks.register<Test>("toolChoiceTest") {
     description = "Tests that a Claude model picks the right tools. Choose another one with -PclaudeModel=<id>."
-    testInstalledServer(claudeTag)
+    testInstalledServer(toolChoiceTag)
     timeout = Duration.ofMinutes(10)
     systemProperty("claudeModel", providers.gradleProperty("claudeModel").getOrElse("claude-haiku-5-5"))
 

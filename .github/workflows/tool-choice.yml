@@ -1,4 +1,4 @@
-name: Claude
+name: Tool choice
 
 # Asks a Claude model questions that need our tools. It only runs by hand, because each run counts towards the limits of
 # the Claude plan behind the token. Start it after changing the name, description or result of a tool.
@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  claude:
+  tool-choice:
     name: Test with a Claude model
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -50,7 +50,7 @@ jobs:
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           MODEL: ${{ inputs.model }}
-        run: ./gradlew claudeTest -PclaudeModel="$MODEL"
+        run: ./gradlew toolChoiceTest -PclaudeModel="$MODEL"
 
       - name: Upload reports
         if: failure()

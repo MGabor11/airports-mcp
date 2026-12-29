@@ -31,7 +31,7 @@ internal fun startInstalledServer(): Process {
 
 /** A value that the Gradle task of these tests passes on. */
 internal fun gradleProperty(name: String): String =
-    checkNotNull(System.getProperty(name)) { "Run these tests with ./gradlew realApiTest or ./gradlew claudeTest" }
+    checkNotNull(System.getProperty(name)) { "Run these tests with ./gradlew realApiTest or ./gradlew toolChoiceTest" }
 
 /** Waits for the end of the process, and returns false if it had to be killed. */
 internal fun Process.endsByItself(): Boolean {

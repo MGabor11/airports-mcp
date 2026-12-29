@@ -1,4 +1,4 @@
-package io.github.mgabor11.airportsmcp.claude
+package io.github.mgabor11.airportsmcp.toolchoice
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -26,7 +26,7 @@ private const val GOOD_ANSWERS_NEEDED = 2
  * A model doesn't always answer alike, so two of three answers have to be good. The third question is only asked if the
  * first two answers disagree, which saves a third of the runs.
  */
-@Tag(CLAUDE)
+@Tag(TOOL_CHOICE)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ToolChoiceTest {
 

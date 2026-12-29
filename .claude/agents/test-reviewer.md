@@ -21,8 +21,8 @@ commands (`git diff`, `git log`, `git show`). Write exactly one file: your findi
 3. Check what applies to this diff:
    - **Coverage**: each tool has at least one success and one error test; the API client covers success, 404, 429, 5xx
      and timeout; pure functions cover their boundaries. Name the untested cases.
-   - **Offline**: no test calls the real API, unless it is tagged `real-api` or `claude`; HTTP goes through a fake or
-     Ktor's `MockEngine`. Such a test uses `runBlocking`, and checks only facts that stay true.
+   - **Offline**: no test calls the real API, unless it is tagged `real-api` or `tool-choice`; HTTP goes through a fake
+     or Ktor's `MockEngine`. Such a test uses `runBlocking`, and checks only facts that stay true.
    - **Meaningful assertions**: tests assert returned values, the text of a result and `isError`, not only that
      something was called; no tests that pass whatever the code does.
    - **Edge cases**: missing or blank input, unknown code, missing fields in a response, empty list, last page.
