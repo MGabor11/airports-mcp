@@ -688,7 +688,6 @@ internal class ErrorStatusArgumentsProvider : ArgumentsProvider {
         Arguments.of(400, ApiResult.Unavailable),
         Arguments.of(403, ApiResult.Unavailable),
         Arguments.of(404, ApiResult.NotFound),
-        Arguments.of(429, ApiResult.RateLimited(retryAfter = null)),
         Arguments.of(500, ApiResult.Unavailable),
         Arguments.of(503, ApiResult.Unavailable),
     )

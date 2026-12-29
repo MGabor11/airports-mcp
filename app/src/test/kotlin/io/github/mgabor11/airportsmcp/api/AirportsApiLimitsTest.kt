@@ -23,9 +23,15 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
+import org.junit.jupiter.api.extension.ExtensionContext
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.ArgumentsProvider
+import org.junit.jupiter.params.provider.ArgumentsSource
 import org.junit.jupiter.params.provider.ValueSource
+import org.junit.jupiter.params.support.ParameterDeclarations
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.stream.Stream
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -123,7 +129,7 @@ class AirportsApiLimitsTest {
     }
 
     @ParameterizedTest(name = "status {0}")
-    @ValueSource(ints = [400, 429, 500, 503])
+    @ValueSource(ints = [400, 500, 503])
     fun `when API answers with an error then ask again the next time`(status: Int) = runTest {
         // Given
         val engine = engineFailingOnce { respond("", HttpStatusCode.fromValue(status)) }
@@ -242,7 +248,7 @@ class AirportsApiLimitsTest {
 
     @ParameterizedTest(name = "Retry-After: {0}")
     @ValueSource(strings = ["", "soon", "-5", "1.5", "Fri, 01 Jan 2027 00:00:00 GMT", "99999999999999999999"])
-    fun `when Retry-After is not a number of seconds then give up at once`(header: String) = runTest {
+    fun `when Retry-After is not a number of seconds then give up at once and wait a minute`(header: String) = runTest {
         // Given
         val engine = MockEngine { respond("", HttpStatusCode.TooManyRequests, retryAfter(header)) }
 
@@ -250,8 +256,49 @@ class AirportsApiLimitsTest {
         val actualResult = api(engine).use { it.findAirport("BUD") }
 
         // Then
-        assertEquals(ApiResult.RateLimited(retryAfter = null), actualResult)
+        assertEquals(ApiResult.RateLimited(1.minutes), actualResult)
         assertEquals(1, engine.requestHistory.size)
+    }
+
+    @Test
+    fun `when API does not say how long to wait then send nothing for a minute`() = runTest {
+        // Given
+        val engine = engineFailingOnce { respond("", HttpStatusCode.TooManyRequests) }
+        val actualCounts = mutableListOf<Int>()
+
+        // When
+        val actualResults = api(engine).use { api ->
+            val refused = List(2) { api.findAirport("BUD") }
+            actualCounts += engine.requestHistory.size
+            testScheduler.advanceTimeBy(1.minutes)
+            val answered = api.findAirport("BUD")
+            actualCounts += engine.requestHistory.size
+            refused + answered
+        }
+
+        // Then
+        assertEquals(List(2) { ApiResult.RateLimited(1.minutes) }, actualResults.take(2))
+        assertInstanceOf<ApiResult.Success<Airport>>(actualResults[2])
+        assertEquals(listOf(1, 2), actualCounts)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ArgumentsSource(RouteArgumentsProvider::class)
+    internal fun `when a route is full then hold back the calls that belong to it`(
+        route: String,
+        call: suspend (AirportsApi) -> ApiResult<*>,
+    ) = runTest {
+        // Given
+        val limiter = RateLimiter(testTimeSource)
+        repeat(MAX_REQUESTS_PER_ROUTE) { limiter.tryAcquire(route) }
+        val engine = engineAnswering(body = "", status = HttpStatusCode.NotFound)
+
+        // When
+        val actualResult = api(engine, limiter).use { call(it) }
+
+        // Then
+        assertEquals(ApiResult.RateLimited(RATE_WINDOW), actualResult)
+        assertEquals(0, engine.requestHistory.size)
     }
 
     @Test
@@ -334,4 +381,27 @@ class AirportsApiLimitsTest {
     }
 
     private fun retryAfter(value: String): Headers = headersOf(HttpHeaders.RetryAfter, value)
+}
+
+/** Every kind of request, with the route the API counts it under (measured in December 2026). */
+internal class RouteArgumentsProvider : ArgumentsProvider {
+
+    private val page = PageRequest(limit = 30)
+
+    override fun provideArguments(
+        parameters: ParameterDeclarations,
+        context: ExtensionContext,
+    ): Stream<out Arguments> = Stream.of(
+        route("airports/*") { it.findAirport("BUD") },
+        route("airports") { it.searchAirports(AirportFilter(), page) },
+        route("countries/*/airports") { it.searchAirports(AirportFilter(country = "HU"), page) },
+        route("regions/*/airports") { it.searchAirports(AirportFilter(region = "HU-BU"), page) },
+        route("countries/*") { it.findCountry("HU") },
+        route("countries") { it.listCountries(name = null, continent = null, page) },
+        route("regions/*") { it.findRegion("HU-BU") },
+        route("regions") { it.listRegions(country = null, name = null, page) },
+        route("countries/*/regions") { it.listRegions(country = "HU", name = null, page) },
+    )
+
+    private fun route(name: String, call: suspend (AirportsApi) -> ApiResult<*>): Arguments = Arguments.of(name, call)
 }

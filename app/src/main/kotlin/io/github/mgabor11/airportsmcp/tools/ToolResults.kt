@@ -39,10 +39,8 @@ internal fun ApiResult.Failure.toToolResult(notFound: String, notProven: String)
 private fun ApiResult.Failure.explain(notFound: String, notProven: String): String = when (this) {
     ApiResult.NotFound -> notFound
     ApiResult.TimedOut -> "$SOURCE took too long to answer. Try again later."
-    is ApiResult.RateLimited -> {
-        val wait = retryAfter?.let { "about ${it.roundUpToTenSeconds()} seconds" } ?: "a minute"
-        "$SOURCE received too many requests. Wait $wait before trying again."
-    }
+    is ApiResult.RateLimited ->
+        "$SOURCE received too many requests. Wait about ${retryAfter.roundUpToTenSeconds()} seconds before trying again."
     ApiResult.InvalidCursor ->
         "$SOURCE did not accept the cursor. Pass on the nextCursor of the previous page unchanged, or leave out " +
             "the cursor to start again from the first page."

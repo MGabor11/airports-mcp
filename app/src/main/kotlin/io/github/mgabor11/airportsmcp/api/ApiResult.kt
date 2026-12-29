@@ -13,8 +13,8 @@ internal sealed interface ApiResult<out T> {
 
     data object TimedOut : Failure
 
-    /** Too many requests, by the API's count or by ours. [retryAfter] is null if nobody knows how long to wait. */
-    data class RateLimited(val retryAfter: Duration?) : Failure
+    /** Too many requests, by the API's count or by ours. There is room again after [retryAfter]. */
+    data class RateLimited(val retryAfter: Duration) : Failure
 
     /** The API ignored the cursor and started again from the first page. Only a list can end this way. */
     data object InvalidCursor : Failure

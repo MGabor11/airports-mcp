@@ -201,7 +201,10 @@ class AirportDistanceToolTest {
         val actualResult = callTool(engine, arguments("from" to "BUD", "to" to "LHR"))
 
         // Then
-        assertError("airportsapi.com received too many requests. Wait a minute before trying again.", actualResult)
+        assertError(
+            "airportsapi.com received too many requests. Wait about 60 seconds before trying again.",
+            actualResult,
+        )
     }
 
     @Test

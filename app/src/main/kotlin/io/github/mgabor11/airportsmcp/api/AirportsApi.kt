@@ -170,8 +170,8 @@ internal class AirportsApi(
     }
 
     /**
-     * Calls [send] when the limits allow it. If the API still finds it too much and says how long to wait, it tries
-     * once more. All waits together take at most [maxWait]: if that isn't enough, it gives up at once.
+     * Calls [send] when the limits allow it. If the API still finds it too much, it waits as long as the API says and
+     * tries once more. All waits together take at most [maxWait]: if that isn't enough, it gives up at once.
      */
     private tailrec suspend fun <T> sendWithinLimits(
         route: String,
@@ -263,9 +263,12 @@ internal suspend fun ByteReadChannel.readText(maxBytes: Int): String? {
 private fun List<String>.toRoute(): String =
     mapIndexed { index, part -> if (index == 1) "*" else part }.joinToString("/")
 
-/** Null if the API doesn't say how long to wait, or says it as a date, which is allowed but unusual. */
-private fun Headers.retryAfter(): Duration? =
-    get(HttpHeaders.RetryAfter)?.trim()?.toLongOrNull()?.takeIf { it >= 0 }?.seconds
+/**
+ * How long the API wants us to wait. If it doesn't say so, or says it as a date, which is allowed but unusual, that is
+ * [MAX_PAUSE]: its limits are per minute, so by then there is room again.
+ */
+private fun Headers.retryAfter(): Duration =
+    get(HttpHeaders.RetryAfter)?.trim()?.toLongOrNull()?.takeIf { it >= 0 }?.seconds ?: MAX_PAUSE
 
 /** Brings the names of the [places] along, which saves a request for each of them. */
 private fun HttpRequestBuilder.includePlaces(places: String) = parameter("include", places)

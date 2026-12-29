@@ -519,7 +519,11 @@ class SearchFailureArgumentsProvider : ArgumentsProvider {
             arguments("name" to "Heathrow"),
             "airportsapi.com did not find its list of airports. This does not mean that there are no such airports.",
         ),
-        Arguments.of(429, hungary, "airportsapi.com received too many requests. Wait a minute before trying again."),
+        Arguments.of(
+            429,
+            hungary,
+            "airportsapi.com received too many requests. Wait about 60 seconds before trying again.",
+        ),
         Arguments.of(500, hungary, "$unavailable Try again later."),
         Arguments.of(
             500,

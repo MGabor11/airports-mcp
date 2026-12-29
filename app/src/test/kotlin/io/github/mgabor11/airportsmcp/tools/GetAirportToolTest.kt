@@ -333,7 +333,7 @@ class ErrorMessageArgumentsProvider : ArgumentsProvider {
         ),
         Arguments.of(
             429,
-            "airportsapi.com received too many requests. Wait a minute before trying again.",
+            "airportsapi.com received too many requests. Wait about 60 seconds before trying again.",
         ),
         Arguments.of(
             503,
