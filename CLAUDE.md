@@ -125,6 +125,7 @@ Its documentation doesn't mention these. They were found by trying in December 2
 - **Koin only runs at the start**: only `App.kt` and `ServerModule.kt` use it. Everything else gets its dependencies as
   parameters, so no `inject()`, `get()` or `KoinComponent`. detekt fails the build on a Koin import in `tools`, `api` or
   `transport`, and on `printLogger()`, which can write to stdout. `ServerModuleTest` finds a missing definition.
+  Pass on every dependency with `get()`: if you forget one that has a default value, Koin quietly uses that value.
 - **Check tool input before using it**, above all before it becomes part of a URL.
 - **Don't trust text from the API**: every string that leaves the `api` package goes through `toSafeText()`, which
   removes line breaks and limits the length. Nothing enforces this, so remember it for a new field. The one exception
