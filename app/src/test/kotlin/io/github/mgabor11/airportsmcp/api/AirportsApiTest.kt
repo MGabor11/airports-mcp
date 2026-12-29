@@ -1,22 +1,39 @@
 package io.github.mgabor11.airportsmcp.api
 
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.network.sockets.ConnectTimeoutException
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
+import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.writeFully
+import io.ktor.utils.io.writeStringUtf8
+import io.ktor.utils.io.writer
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertInstanceOf
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtensionContext
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.Arguments
@@ -194,6 +211,30 @@ class AirportsApiTest {
 
         // Then
         assertEquals(ApiResult.Unavailable, actualResult)
+    }
+
+    @Test
+    fun `when page has more airports than requested then return unavailable`() = runTest {
+        // Given
+        val api = AirportsApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")), TEST_USER_AGENT)
+
+        // When
+        val actualResult = api.use { it.searchAirports(AirportFilter(country = "HU"), PageRequest(limit = 1)) }
+
+        // Then
+        assertEquals(ApiResult.Unavailable, actualResult)
+    }
+
+    @Test
+    fun `when page has exactly as many airports as requested then return them`() = runTest {
+        // Given
+        val api = AirportsApi(engineAnswering(savedResponse("airports-hu-large-page-1.json")), TEST_USER_AGENT)
+
+        // When
+        val actualResult = api.use { it.searchAirports(AirportFilter(country = "HU"), PageRequest(limit = 2)) }
+
+        // Then
+        assertEquals(2, actualResult.page().items.size)
     }
 
     @Test
@@ -414,6 +455,69 @@ class AirportsApiTest {
     }
 
     @Test
+    fun `when body is exactly as long as allowed then read it`() = runTest {
+        // Given
+        val body = savedResponse("country-hu.json").padEnd(MAX_BODY_BYTES)
+        val api = AirportsApi(engineAnswering(body), TEST_USER_AGENT)
+
+        // When
+        val actualResult = api.use { it.findCountry("HU") }
+
+        // Then
+        assertEquals(ApiResult.Success(Country(code = "HU", name = "Hungary", continent = "EU")), actualResult)
+    }
+
+    @Test
+    fun `when body is one byte too long then return unavailable`() = runTest {
+        // Given
+        val body = savedResponse("country-hu.json").padEnd(MAX_BODY_BYTES + 1)
+        val engine = MockEngine {
+            respond(body, headers = headersOf(HttpHeaders.ContentLength, body.length.toString()))
+        }
+
+        // When
+        val actualResult = AirportsApi(engine, TEST_USER_AGENT).use { it.findCountry("HU") }
+
+        // Then
+        assertEquals(ApiResult.Unavailable, actualResult)
+    }
+
+    @Test
+    fun `when body without a length never ends then stop reading and return unavailable`() = runTest {
+        // Given
+        val spaces = ByteArray(8 * 1024) { ' '.code.toByte() }
+        val body = backgroundScope.writer(Dispatchers.Default) { while (true) channel.writeFully(spaces) }.channel
+        val engine = MockEngine { respond(body) }
+
+        // When
+        val actualResult = AirportsApi(engine, TEST_USER_AGENT).use { it.findCountry("HU") }
+
+        // Then
+        assertEquals(ApiResult.Unavailable, actualResult)
+    }
+
+    @Test
+    fun `when each of 100 airports has its own country and region then the page still fits`() = runTest {
+        // Given
+        val airport = Json.parseToJsonElement(savedResponse("airport-lhbp.json")).jsonObject
+        val airports = List(100) { airport.getValue("data") }
+        val places = List(100) { airport.getValue("included").jsonArray }.flatten()
+        val body = buildJsonObject {
+            put("data", JsonArray(airports))
+            put("included", JsonArray(places))
+            put("meta", JsonObject(emptyMap()))
+        }.toString()
+        val api = AirportsApi(engineAnswering(body), TEST_USER_AGENT)
+        val filter = AirportFilter(type = "large_airport")
+
+        // When
+        val actualResult = api.use { it.searchAirports(filter, PageRequest(limit = 100)) }
+
+        // Then
+        assertEquals(100, actualResult.page().items.size)
+    }
+
+    @Test
     fun `when connection fails then return unavailable`() = runTest {
         // Given
         val api = AirportsApi(MockEngine { throw IOException("Connection refused") }, TEST_USER_AGENT)
@@ -435,6 +539,44 @@ class AirportsApiTest {
 
         // Then
         assertEquals(ApiResult.TimedOut, actualResult)
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ArgumentsSource(TimeoutArgumentsProvider::class)
+    fun `when engine reports a timeout then return timed out`(timeout: IOException) = runTest {
+        // Given
+        val api = AirportsApi(MockEngine { throw timeout }, TEST_USER_AGENT)
+
+        // When
+        val actualResult = api.use { it.findAirport("BUD") }
+
+        // Then
+        assertEquals(ApiResult.TimedOut, actualResult)
+    }
+
+    @Test
+    fun `when body stops halfway then return timed out`() = runTest {
+        // Given
+        val body = ByteChannel(autoFlush = true)
+        body.writeStringUtf8("""{"data":""")
+        val api = AirportsApi(MockEngine { respond(body) }, TEST_USER_AGENT, timeout = 50.milliseconds)
+
+        // When
+        val actualResult = api.use { it.findAirport("BUD") }
+
+        // Then
+        assertEquals(ApiResult.TimedOut, actualResult)
+    }
+
+    @Test
+    fun `when channel is already closed by a timeout then throw it instead of returning a part`() = runTest {
+        // Given
+        val channel = ByteChannel(autoFlush = true)
+        channel.writeStringUtf8("""{"data":""")
+        channel.cancel(HttpRequestTimeoutException("https://airportsapi.com", timeoutMillis = 50))
+
+        // When & Then
+        assertThrows<HttpRequestTimeoutException> { channel.readText(maxBytes = 100) }
     }
 
     @Test
@@ -549,6 +691,17 @@ internal class ErrorStatusArgumentsProvider : ArgumentsProvider {
         Arguments.of(429, ApiResult.RateLimited),
         Arguments.of(500, ApiResult.Unavailable),
         Arguments.of(503, ApiResult.Unavailable),
+    )
+}
+
+class TimeoutArgumentsProvider : ArgumentsProvider {
+
+    override fun provideArguments(
+        parameters: ParameterDeclarations,
+        context: ExtensionContext,
+    ): Stream<out Arguments> = Stream.of(
+        Arguments.of(ConnectTimeoutException("No connection in time")),
+        Arguments.of(SocketTimeoutException("No data in time")),
     )
 }
 

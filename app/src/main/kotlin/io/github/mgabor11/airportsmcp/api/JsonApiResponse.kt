@@ -45,5 +45,5 @@ internal data class ResourceId(val type: String, val id: String)
 internal fun List<IncludedPlace>.find(relationship: Relationship?): Place? {
     val target = relationship?.data ?: return null
     return firstOrNull { it.type == target.type && it.id == target.id }
-        ?.let { Place(code = it.attributes.code, name = it.attributes.name) }
+        ?.let { Place(code = it.attributes.code.toSafeText(), name = it.attributes.name.toSafeText()) }
 }
