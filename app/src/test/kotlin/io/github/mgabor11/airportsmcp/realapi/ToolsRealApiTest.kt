@@ -111,8 +111,12 @@ class ToolsRealApiTest {
 
     @Test
     fun `when nothing matches then the structured content says what to try next`() = runBlocking {
+        // Given
+        // No airport has this name, so the list stays empty even if the API learns to find capitals with an accent.
+        val inventedName = "Öqxzvj"
+
         // When
-        val actualResult = server.callTool("search_airports", arguments("name" to "Örebro"))
+        val actualResult = server.callTool("search_airports", arguments("name" to inventedName))
 
         // Then
         val actualContent = actualResult.successContent()
