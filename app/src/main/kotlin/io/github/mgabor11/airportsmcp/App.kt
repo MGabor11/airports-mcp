@@ -1,14 +1,14 @@
 package io.github.mgabor11.airportsmcp
 
-import io.github.mgabor11.airportsmcp.api.AirportsApi
 import io.github.mgabor11.airportsmcp.api.readApiUrl
 import io.github.mgabor11.airportsmcp.transport.HttpSettings
 import io.github.mgabor11.airportsmcp.transport.readHttpSettings
 import io.github.mgabor11.airportsmcp.transport.requireUsableAddress
 import io.github.mgabor11.airportsmcp.transport.serveHttp
 import io.github.mgabor11.airportsmcp.transport.serveStdio
-import io.ktor.client.engine.java.Java
+import io.modelcontextprotocol.kotlin.sdk.server.Server
 import kotlinx.coroutines.runBlocking
+import org.koin.dsl.koinApplication
 import kotlin.system.exitProcess
 
 fun main(args: Array<String>) {
@@ -26,12 +26,16 @@ fun main(args: Array<String>) {
         exitProcess(1)
     }
 
-    // Closing the API client when the transport ends also stops its threads, so the program can end.
-    AirportsApi(Java.create(), userAgent = "$SERVER_NAME/$SERVER_VERSION", baseUrl = apiUrl).use { api ->
-        val server = createServer(api)
+    // Unlike startKoin, this makes no global Koin that any class could ask for its dependencies.
+    val koin = koinApplication { modules(serverModule(apiUrl)) }.koin
+    try {
+        val server = koin.get<Server>()
         runBlocking {
             if (httpSettings == null) serveStdio(server) else serveHttp(server, httpSettings)
         }
+    } finally {
+        // Also closes the objects that Koin created.
+        koin.close()
     }
 }
 

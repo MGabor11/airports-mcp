@@ -74,6 +74,7 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
 |---|---|---|
 | `App.kt` | Choose the transport and start the program | exists |
 | `AirportsMcpServer.kt` | Server info, capabilities, list of tools | exists |
+| `ServerModule.kt` | Tell Koin how to create and connect the objects of the server | exists |
 | `transport/StdioTransport.kt` | Serve one local client | exists |
 | `transport/HttpTransport.kt` | Serve remote clients, and read the settings for that | exists |
 | `tools/<Name>Tool.kt` | One tool: schema, input checks, wording of the result | seven exist |
@@ -121,6 +122,9 @@ Its documentation doesn't mention these. They were found by trying in December 2
 - **Never print to stdout in stdio mode.** Stdout carries the MCP messages, and one stray line breaks the
   connection. No `print` or `println` (detekt fails the build on them); logs go to stderr. detekt can't see
   `System.out` or what a library writes, so check that a new library doesn't use stdout.
+- **Koin only runs at the start**: only `App.kt` and `ServerModule.kt` use it. Everything else gets its dependencies as
+  parameters, so no `inject()`, `get()` or `KoinComponent`. detekt fails the build on a Koin import in `tools`, `api` or
+  `transport`, and on `printLogger()`, which can write to stdout. `ServerModuleTest` finds a missing definition.
 - **Check tool input before using it**, above all before it becomes part of a URL.
 - **Don't trust text from the API**: every string that leaves the `api` package goes through `toSafeText()`, which
   removes line breaks and limits the length. Nothing enforces this, so remember it for a new field. The one exception
