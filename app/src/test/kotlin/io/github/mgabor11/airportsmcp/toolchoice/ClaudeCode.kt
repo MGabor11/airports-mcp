@@ -1,6 +1,6 @@
 package io.github.mgabor11.airportsmcp.toolchoice
 
-import io.github.mgabor11.airportsmcp.realapi.gradleProperty
+import io.github.mgabor11.airportsmcp.gradleProperty
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -97,6 +97,8 @@ private fun runClaudeCode(arguments: List<String>): Output {
             .apply {
                 environment().keys.removeIf { name -> paidAccess.any { name.startsWith(it) } }
                 environment()["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1"
+                // Claude Code may pass its variables on to our server, which has to ask the real API.
+                environment().remove("AIRPORTS_API_URL")
             }
             .redirectOutput(text)
             .redirectError(errors)

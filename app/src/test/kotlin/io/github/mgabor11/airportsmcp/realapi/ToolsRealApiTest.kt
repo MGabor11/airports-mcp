@@ -1,5 +1,6 @@
 package io.github.mgabor11.airportsmcp.realapi
 
+import io.github.mgabor11.airportsmcp.InstalledServer
 import io.github.mgabor11.airportsmcp.tools.allToolNames
 import io.github.mgabor11.airportsmcp.tools.arguments
 import io.github.mgabor11.airportsmcp.tools.plus
@@ -31,6 +32,9 @@ import org.junit.jupiter.params.provider.ArgumentsProvider
 import org.junit.jupiter.params.provider.ArgumentsSource
 import org.junit.jupiter.params.support.ParameterDeclarations
 import java.util.stream.Stream
+
+/** The JUnit tag that keeps these tests out of `./gradlew build`. The same as in app/build.gradle.kts. */
+internal const val REAL_API = "real-api"
 
 private const val MAX_PAGES = 5
 

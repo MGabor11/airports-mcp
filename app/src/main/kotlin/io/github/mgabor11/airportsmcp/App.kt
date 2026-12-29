@@ -1,6 +1,7 @@
 package io.github.mgabor11.airportsmcp
 
 import io.github.mgabor11.airportsmcp.api.AirportsApi
+import io.github.mgabor11.airportsmcp.api.readApiUrl
 import io.github.mgabor11.airportsmcp.transport.HttpSettings
 import io.github.mgabor11.airportsmcp.transport.readHttpSettings
 import io.github.mgabor11.airportsmcp.transport.requireUsableAddress
@@ -15,15 +16,18 @@ fun main(args: Array<String>) {
     // to be set before the first SDK class loads.
     System.setProperty("kotlin-logging.logStartupMessage", "false")
 
-    val httpSettings = try {
-        chooseTransport(args.toList(), System.getenv())?.also { it.requireUsableAddress() }
+    val apiUrl: String
+    val httpSettings: HttpSettings?
+    try {
+        apiUrl = readApiUrl(System.getenv())
+        httpSettings = chooseTransport(args.toList(), System.getenv())?.also { it.requireUsableAddress() }
     } catch (e: IllegalArgumentException) {
         System.err.println(e.message)
         exitProcess(1)
     }
 
     // Closing the API client when the transport ends also stops its threads, so the program can end.
-    AirportsApi(Java.create(), userAgent = "$SERVER_NAME/$SERVER_VERSION").use { api ->
+    AirportsApi(Java.create(), userAgent = "$SERVER_NAME/$SERVER_VERSION", baseUrl = apiUrl).use { api ->
         val server = createServer(api)
         runBlocking {
             if (httpSettings == null) serveStdio(server) else serveHttp(server, httpSettings)

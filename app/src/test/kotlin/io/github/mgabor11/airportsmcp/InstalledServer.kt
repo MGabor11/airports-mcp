@@ -1,9 +1,7 @@
-package io.github.mgabor11.airportsmcp.realapi
+package io.github.mgabor11.airportsmcp
 
 import io.modelcontextprotocol.kotlin.sdk.client.Client
 import io.modelcontextprotocol.kotlin.sdk.client.StdioClientTransport
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequest
-import io.modelcontextprotocol.kotlin.sdk.types.CallToolRequestParams
 import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
 import io.modelcontextprotocol.kotlin.sdk.types.Implementation
 import kotlinx.coroutines.runBlocking
@@ -14,24 +12,33 @@ import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** The JUnit tag that keeps these tests out of `./gradlew build`. The same as in app/build.gradle.kts. */
-internal const val REAL_API = "real-api"
-
 private const val STOP_SECONDS = 10L
 
+/** The settings of the server. Those of the person who runs the tests must not change the result. */
+private val settings = listOf("AIRPORTS_API_URL", "PORT", "HOST", "ALLOWED_HOSTS")
+
 /** Starts the script that `installDist` creates, which is also what an MCP client such as Claude Code starts. */
-internal fun startInstalledServer(): Process {
-    return ProcessBuilder(gradleProperty("installedServer"))
-        // Otherwise the script would take whatever Java it finds on this machine.
-        .apply { environment()["JAVA_HOME"] = System.getProperty("java.home") }
+internal fun startInstalledServer(
+    vararg arguments: String,
+    environment: Map<String, String> = emptyMap(),
+    log: File = File(gradleProperty("serverLog")),
+): Process =
+    ProcessBuilder(gradleProperty("installedServer"), *arguments)
+        .apply {
+            environment() -= settings
+            // Otherwise the script would take whatever Java it finds on this machine.
+            environment()["JAVA_HOME"] = System.getProperty("java.home")
+            environment() += environment
+        }
         // Left unread in a pipe, the logs could fill it up and block the server.
-        .redirectError(ProcessBuilder.Redirect.appendTo(File(gradleProperty("serverLog"))))
+        .redirectError(ProcessBuilder.Redirect.appendTo(log))
         .start()
-}
 
 /** A value that the Gradle task of these tests passes on. */
 internal fun gradleProperty(name: String): String =
-    checkNotNull(System.getProperty(name)) { "Run these tests with ./gradlew realApiTest or ./gradlew toolChoiceTest" }
+    checkNotNull(System.getProperty(name)) {
+        "Run these tests with ./gradlew e2eTest, realApiTest or toolChoiceTest"
+    }
 
 /** Waits for the end of the process, and returns false if it had to be killed. */
 internal fun Process.endsByItself(): Boolean {
@@ -46,8 +53,7 @@ internal class InstalledServer private constructor(
     val client: Client,
 ) : AutoCloseable {
 
-    suspend fun callTool(name: String, arguments: JsonObject): CallToolResult =
-        client.callTool(CallToolRequest(CallToolRequestParams(name = name, arguments = arguments)))
+    suspend fun callTool(name: String, arguments: JsonObject): CallToolResult = client.callTool(name, arguments)
 
     override fun close() {
         try {
@@ -58,9 +64,9 @@ internal class InstalledServer private constructor(
     }
 
     companion object {
-        fun connect(): InstalledServer {
-            val process = startInstalledServer()
-            val client = Client(Implementation(name = "real-api-test", version = "1.0.0"))
+        fun connect(environment: Map<String, String> = emptyMap()): InstalledServer {
+            val process = startInstalledServer(environment = environment)
+            val client = Client(Implementation(name = "installed-server-test", version = "1.0.0"))
             val transport = StdioClientTransport(
                 input = process.inputStream.asSource().buffered(),
                 output = process.outputStream.asSink().buffered(),

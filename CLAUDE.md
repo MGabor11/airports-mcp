@@ -18,6 +18,7 @@ before assuming something exists.
 ```bash
 ./gradlew build                                   # compile, test and run detekt; run before every PR
 ./gradlew test --tests "*.GetAirportToolTest"     # one test class
+./gradlew e2eTest                                 # test the built server against a fake API; part of build
 ./gradlew detektMain                              # only detekt on the main code, all rules included
 ./gradlew realApiTest                             # test the built server against the real API; not part of build
 ./gradlew toolChoiceTest                          # ask a Claude model questions that need the tools; not part of build
@@ -25,13 +26,15 @@ before assuming something exists.
 ```
 
 Started without arguments, the program serves one local client over stdio. `app/build/install/app/bin/app --http` serves
-remote clients at `/mcp`, with a health check at `/health`. Three environment variables change its settings:
+remote clients at `/mcp`, with a health check at `/health`. Three environment variables change the settings
+for HTTP, and one works for both:
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `PORT` | `8080` | The port to listen on |
 | `HOST` | `127.0.0.1` | The address to listen on; for other computers, use `0.0.0.0` and also set `ALLOWED_HOSTS` |
 | `ALLOWED_HOSTS` | only localhost | Allowed names, separated by commas; any other `Host` or `Origin` gets a 403 |
+| `AIRPORTS_API_URL` | `https://airportsapi.com/api` | The address of the API, for stdio too; meant for tests with a fake API. Plain `http` only for this computer |
 
 `ALLOWED_HOSTS` only protects against web pages that use someone's browser (DNS rebinding). It is no login: any other
 client can send the host name it likes. There are no limits per client yet either (AIR-012), so don't put the server on
@@ -44,6 +47,10 @@ CI (`.github/workflows/ci.yml`) runs `./gradlew build --continue` on every pull 
 has the test and detekt reports as a download. detekt uses its default rules plus `config/detekt/detekt.yml`. Fix a
 finding instead of adding a baseline; use `@Suppress` only with a reason. detekt is a pre-release that has to match
 the Kotlin version, so update the two together.
+
+`./gradlew e2eTest` starts the program that `installDist` creates and uses it from the outside, with WireMock in place of
+the API. In `build`, only these tests run `main()`. The logs of the servers are in
+`app/build/reports/e2e-server.log`.
 
 `.github/workflows/real-api.yml` runs `./gradlew realApiTest` every Monday, or by hand. If it fails, first check whether
 airportsapi.com is down or has changed.
@@ -74,6 +81,7 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
 | `tools/CountryFormat.kt`, `RegionFormat.kt` | How a country or region looks in a result | exists |
 | `tools/GreatCircleDistance.kt` | Distance between two coordinates, pure functions | exists |
 | `api/AirportsApi.kt` and its models | HTTP and airportsapi.com, no MCP types | exists |
+| `api/ApiSettings.kt` | The address of the API: read the setting and check it | exists |
 | `api/ExpiringCache.kt` | Remember answers in memory, with an expiry and a size limit | exists |
 | `api/RateLimiter.kt` | Count the requests, and say when there is room for another one | exists |
 
@@ -126,7 +134,8 @@ Its documentation doesn't mention these. They were found by trying in December 2
 - **Dependencies** go through `gradle/libs.versions.toml` with a pinned version. Ask before adding one.
 - **Tests** follow the `unit-test-generator` skill and never call the real API in `./gradlew build`. Only tests tagged
   `real-api` or `tool-choice` may, in the `realapi` and `toolchoice` test packages. Keep those few, and check only
-  facts that stay true.
+  facts that stay true. Tests tagged `e2e`, in the `e2e` package, start the installed server. Keep those few too: use
+  them for what only the whole program can show.
 - The repository will become public: no secrets, personal data or local paths in any commit.
 
 ## Tickets, branches and commits

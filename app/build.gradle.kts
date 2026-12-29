@@ -39,9 +39,13 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
 
-    // Connects a client to the server in the tests, as Claude would: to the built server against the real API, and to
-    // the server itself, through pipes and over HTTP, without the real API.
+    // Connects a client to the server in the tests, as Claude would: to the built server, with the real API or a fake
+    // one, and to the server inside the test, through pipes and over HTTP.
     testImplementation(libs.mcp.kotlin.sdk.client)
+
+    // Takes the place of airportsapi.com for the installed server. The standalone version brings its libraries under
+    // names of its own, so they can't clash with ours.
+    testImplementation(libs.wiremock)
 
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
@@ -81,6 +85,9 @@ tasks.check {
     dependsOn("detektMain")
 }
 
+/** The JUnit tag of the tests that start the installed server, with a fake API. */
+val e2eTag = "e2e"
+
 /** The JUnit tag of the tests that call airportsapi.com. */
 val realApiTag = "real-api"
 
@@ -89,7 +96,7 @@ val toolChoiceTag = "tool-choice"
 
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
-    useJUnitPlatform { excludeTags(realApiTag, toolChoiceTag) }
+    useJUnitPlatform { excludeTags(e2eTag, realApiTag, toolChoiceTag) }
 }
 
 /** Runs only the tests with this [tag], which start the server that installDist creates. */
@@ -99,9 +106,24 @@ fun Test.testInstalledServer(tag: String) {
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags(tag) }
 
-    dependsOn(tasks.installDist)
+    // Also makes the task depend on installDist, and run again when the server has changed.
+    inputs.files(tasks.installDist)
     systemProperty("installedServer", layout.buildDirectory.file("install/app/bin/app").get().asFile.path)
+}
 
+/** Collects the logs of the servers in build/reports/[fileName]. */
+fun Test.logServersTo(fileName: String) {
+    // Every server of a run adds its logs to this file, so start with an empty one.
+    val serverLog = layout.buildDirectory.file("reports/$fileName").get().asFile
+    systemProperty("serverLog", serverLog.path)
+    doFirst {
+        serverLog.parentFile.mkdirs()
+        serverLog.writeText("")
+    }
+}
+
+/** For tests that depend on a service of someone else. */
+fun Test.alwaysRunAndShowResults() {
     // By default, Gradle only prints failures, and without their message.
     testLogging {
         events("passed", "skipped", "failed")
@@ -112,25 +134,33 @@ fun Test.testInstalledServer(tag: String) {
     outputs.upToDateWhen { false }
 }
 
+// Not in the test task, so that running a single unit test doesn't have to install the server first.
+val e2eTest = tasks.register<Test>("e2eTest") {
+    description = "Tests the installed server against a fake API on this computer."
+    testInstalledServer(e2eTag)
+    logServersTo("e2e-server.log")
+    timeout = Duration.ofMinutes(5)
+    shouldRunAfter(tasks.test)
+}
+
+tasks.check {
+    dependsOn(e2eTest)
+}
+
 // Not a part of check or build: airportsapi.com is a free service of someone else, and it can be down.
 tasks.register<Test>("realApiTest") {
     description = "Tests the installed server against the real airportsapi.com."
     testInstalledServer(realApiTag)
+    logServersTo("real-api-server.log")
+    alwaysRunAndShowResults()
     timeout = Duration.ofMinutes(5)
-
-    // Every server of a run adds its logs to this file, so start with an empty one.
-    val serverLog = layout.buildDirectory.file("reports/real-api-server.log").get().asFile
-    systemProperty("serverLog", serverLog.path)
-    doFirst {
-        serverLog.parentFile.mkdirs()
-        serverLog.writeText("")
-    }
 }
 
 // Not a part of check or build either: it uses up the limits of a Claude plan, and a model doesn't always answer alike.
 tasks.register<Test>("toolChoiceTest") {
     description = "Tests that a Claude model picks the right tools. Choose another one with -PclaudeModel=<id>."
     testInstalledServer(toolChoiceTag)
+    alwaysRunAndShowResults()
     timeout = Duration.ofMinutes(10)
     systemProperty("claudeModel", providers.gradleProperty("claudeModel").getOrElse("claude-haiku-5-5"))
 

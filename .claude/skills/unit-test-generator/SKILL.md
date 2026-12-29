@@ -26,6 +26,8 @@ Good tests communicate intent at a glance. By combining backtick-named functions
   package, call the real API; they run with `./gradlew realApiTest` and use `runBlocking` instead of `runTest`.
   The same goes for tests tagged `tool-choice`, in the `toolchoice` package, which run with
   `./gradlew toolChoiceTest`.
+- Tests tagged `e2e`, in the `e2e` package, start the installed server and give it a `FakeApi` (WireMock). They run with
+  `./gradlew e2eTest`, also as a part of `build`, and use `runBlocking` too. Stop the server in `@AfterEach`.
 - For a tool, test at least one success and one error: assert the text of the result and `isError`, not only that
   the call returned.
 - If a test shows a bug in the code, report it. Don't change the expected value to make the test pass.
