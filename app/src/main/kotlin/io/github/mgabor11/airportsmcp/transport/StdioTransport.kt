@@ -6,12 +6,21 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.io.asSink
 import kotlinx.io.asSource
 import kotlinx.io.buffered
+import java.io.InputStream
+import java.io.OutputStream
 
-/** Serves one client over stdin and stdout, and returns when the client disconnects. */
-internal suspend fun serveStdio(server: Server) {
+/**
+ * Serves one client over [input] and [output], and returns when the client disconnects. The defaults are stdin and
+ * stdout; a test passes other streams to talk to the server without a process.
+ */
+internal suspend fun serveStdio(
+    server: Server,
+    input: InputStream = System.`in`,
+    output: OutputStream = System.out,
+) {
     val transport = StdioServerTransport(
-        input = System.`in`.asSource().buffered(),
-        output = System.out.asSink().buffered(),
+        input = input.asSource().buffered(),
+        output = output.asSink().buffered(),
     )
 
     // createSession returns as soon as the client can connect, so wait for the close here. The callback is registered

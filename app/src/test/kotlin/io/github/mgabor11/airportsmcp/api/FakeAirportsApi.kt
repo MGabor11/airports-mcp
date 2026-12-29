@@ -13,8 +13,12 @@ internal fun savedResponse(fileName: String): String =
     checkNotNull(AirportsApi::class.java.getResource("/$fileName")) { "No test resource $fileName" }.readText()
 
 /** Answers a request for an airport with the body under its code, and any other request with 404. */
-internal fun engineAnsweringAirports(bodies: Map<String, String>) = MockEngine { request ->
-    val body = bodies[request.url.encodedPath.substringAfter("/api/airports/")]
+internal fun engineAnsweringAirports(bodies: Map<String, String>) =
+    engineAnsweringPaths(bodies.mapKeys { (code, _) -> "/api/airports/$code" })
+
+/** Answers a request with the body under its path, such as /api/countries/HU, and any other request with 404. */
+internal fun engineAnsweringPaths(bodies: Map<String, String>) = MockEngine { request ->
+    val body = bodies[request.url.encodedPath]
     respond(
         content = body.orEmpty(),
         status = if (body == null) HttpStatusCode.NotFound else HttpStatusCode.OK,
