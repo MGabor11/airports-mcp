@@ -38,9 +38,12 @@ airportsapi.com is down or has changed.
 `./gradlew claudeTest` checks that a model picks the right tool. Run it after changing the name, description or result
 of a tool, but not more often than needed: it uses the limits of the user's Claude plan. It starts Claude Code with
 Haiku 5.5, or with another model through `-PclaudeModel=<id>`. A run asks 18 to 27 short questions, worth about $0.01 at
-API prices (measured in December 2026). **Never let it cost money**: use the plan's login, and never an API key.
-`.github/workflows/claude.yml` runs it by hand, with the token from `claude setup-token` in the secret
-`CLAUDE_CODE_OAUTH_TOKEN`.
+API prices (measured in December 2026). **Never let it cost money**: it only accepts the login of a Claude plan, and no
+API key or cloud account.
+
+`.github/workflows/claude.yml` runs it by hand, with the token from `claude setup-token` as `CLAUDE_CODE_OAUTH_TOKEN`.
+That is a secret of the GitHub environment `claude`, which is limited to `main`. Never store it as a secret of the
+repository. With GitHub Free, environments need a public repository, so until then only run the tests locally.
 
 ## Structure
 
