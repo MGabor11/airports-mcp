@@ -1,8 +1,7 @@
 package io.github.mgabor11.airportsmcp.transport
 
-import io.github.mgabor11.airportsmcp.api.AirportsApi
-import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnswering
+import io.github.mgabor11.airportsmcp.api.testApi
 import io.github.mgabor11.airportsmcp.server.createServer
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.java.Java
@@ -49,7 +48,7 @@ internal class HttpTransportTest {
         val engine = engineAnswering(body = "")
 
         // When
-        val (actualStatus, actualBody) = AirportsApi(engine, TEST_USER_AGENT).use { api ->
+        val (actualStatus, actualBody) = testApi(engine).use { api ->
             request(createServer(api)) { baseUrl -> get("$baseUrl/health").let { it.status to it.bodyAsText() } }
         }
 
@@ -94,7 +93,7 @@ internal class HttpTransportTest {
     fun `when host is foreign and none are configured then refuse the request`() {
         // When
         val actualStatusLine = runBlocking {
-            AirportsApi(engineAnswering(body = ""), TEST_USER_AGENT).use { api ->
+            testApi(engineAnswering(body = "")).use { api ->
                 withHttpServer(createServer(api)) { baseUrl -> statusLineForHost(Url(baseUrl).port, "evil.example") }
             }
         }
@@ -191,7 +190,7 @@ internal class HttpTransportTest {
     private fun requestStatus(
         allowedHosts: List<String>? = null,
         send: suspend HttpClient.(String) -> HttpStatusCode,
-    ): HttpStatusCode = AirportsApi(engineAnswering(body = ""), TEST_USER_AGENT).use { api ->
+    ): HttpStatusCode = testApi(engineAnswering(body = "")).use { api ->
         request(createServer(api), allowedHosts, send)
     }
 

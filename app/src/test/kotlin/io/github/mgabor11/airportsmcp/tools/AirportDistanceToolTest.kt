@@ -1,10 +1,9 @@
 package io.github.mgabor11.airportsmcp.tools
 
-import io.github.mgabor11.airportsmcp.api.AirportsApi
-import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnswering
 import io.github.mgabor11.airportsmcp.api.engineAnsweringAirports
 import io.github.mgabor11.airportsmcp.api.savedResponse
+import io.github.mgabor11.airportsmcp.api.testApi
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -107,7 +106,7 @@ class AirportDistanceToolTest {
             bothRequested.await()
             respond(savedResponse("airport-lhbp.json"))
         }
-        val api = AirportsApi(engine, TEST_USER_AGENT, timeout = 5.seconds)
+        val api = testApi(engine, timeout = 5.seconds)
 
         // When
         val actualResult = api.use { airportDistance(it, arguments("from" to "BUD", "to" to "LHR")) }
@@ -243,7 +242,7 @@ class AirportDistanceToolTest {
     @Test
     fun `when API does not answer in time then explain it once`() = runTest {
         // Given
-        val api = AirportsApi(MockEngine { awaitCancellation() }, TEST_USER_AGENT, timeout = 50.milliseconds)
+        val api = testApi(MockEngine { awaitCancellation() }, timeout = 50.milliseconds)
 
         // When
         val actualResult = api.use { airportDistance(it, arguments("from" to "BUD", "to" to "LHR")) }
@@ -264,7 +263,7 @@ class AirportDistanceToolTest {
     }
 
     private suspend fun callTool(engine: MockEngine, arguments: JsonObject?): CallToolResult =
-        AirportsApi(engine, TEST_USER_AGENT).use { airportDistance(it, arguments) }
+        testApi(engine).use { airportDistance(it, arguments) }
 
     private fun registeredTool(): Tool = registeredTool { addAirportDistanceTool(it) }
 }

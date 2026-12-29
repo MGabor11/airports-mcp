@@ -7,6 +7,7 @@ import io.github.mgabor11.airportsmcp.api.RateLimiter
 import io.github.mgabor11.airportsmcp.server.SERVER_NAME
 import io.github.mgabor11.airportsmcp.server.SERVER_VERSION
 import io.github.mgabor11.airportsmcp.server.createServer
+import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.java.Java
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -29,10 +30,13 @@ internal fun serverModule(apiUrl: String): Module = module {
     single { ExpiringCache<String, CachedAnswer>(clock = get()) }
     single { RateLimiter(timeSource = get()) }
 
+    // Sends the requests to airportsapi.com. AirportsApi takes it over and closes it.
+    single<HttpClientEngine> { Java.create() }
+
     // Closing the API client also stops its threads, so the program can end.
     single {
         AirportsApi(
-            Java.create(),
+            engine = get(),
             userAgent = "$SERVER_NAME/$SERVER_VERSION",
             baseUrl = apiUrl,
             cache = get(),

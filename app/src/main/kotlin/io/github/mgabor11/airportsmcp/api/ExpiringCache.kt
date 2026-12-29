@@ -16,7 +16,7 @@ private const val MAX_ENTRIES = 500
  */
 internal class ExpiringCache<K : Any, V : Any>(
     maxEntries: Int = MAX_ENTRIES,
-    private val clock: Clock = Clock.System,
+    private val clock: Clock,
 ) {
     private class Entry<V>(val value: V, val expiry: Instant)
 

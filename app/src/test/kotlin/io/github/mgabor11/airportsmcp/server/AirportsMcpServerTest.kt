@@ -1,8 +1,7 @@
 package io.github.mgabor11.airportsmcp.server
 
-import io.github.mgabor11.airportsmcp.api.AirportsApi
-import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnswering
+import io.github.mgabor11.airportsmcp.api.testApi
 import io.github.mgabor11.airportsmcp.tools.allToolNames
 import io.github.mgabor11.airportsmcp.tools.arguments
 import io.ktor.http.HttpStatusCode
@@ -66,7 +65,7 @@ class AirportsMcpServerTest {
         val request = CallToolRequest(CallToolRequestParams(name = toolName, arguments = arguments))
 
         // When
-        AirportsApi(engine, TEST_USER_AGENT).use { api ->
+        testApi(engine).use { api ->
             val handler = createServer(api).tools.getValue(toolName).handler
             unusedConnection.handler(request)
         }
@@ -77,7 +76,7 @@ class AirportsMcpServerTest {
     }
 
     private fun createTools(): List<Tool> =
-        AirportsApi(engineAnswering(body = ""), TEST_USER_AGENT).use { api ->
+        testApi(engineAnswering(body = "")).use { api ->
             createServer(api).tools.values.map { it.tool }
         }
 }

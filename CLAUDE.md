@@ -126,8 +126,9 @@ Its documentation doesn't mention these. They were found by trying in December 2
   `System.out` or what a library writes, so check that a new library doesn't use stdout.
 - **Koin only runs at the start**: only `App.kt` and the `di` package use it. Everything else gets its dependencies as
   parameters, so no `inject()`, `get()` or `KoinComponent`. detekt fails the build on a Koin import anywhere else, and
-  on `printLogger()`, which can write to stdout. `ServerModuleTest` finds a missing definition. Pass on
-  every dependency with `get()`: if you forget one that has a default value, Koin quietly uses that value.
+  on `printLogger()`, which can write to stdout. `ServerModuleTest` finds a missing definition. A
+  dependency gets no default value, so that a forgotten `get()` doesn't compile. Tests create the API client with
+  `testApi()`, which fills in what they don't care about.
 - **Check tool input before using it**, above all before it becomes part of a URL.
 - **Don't trust text from the API**: every string that leaves the `api` package goes through `toSafeText()`, which
   removes line breaks and limits the length. Nothing enforces this, so remember it for a new field. The one exception

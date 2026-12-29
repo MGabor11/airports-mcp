@@ -1,7 +1,7 @@
 package io.github.mgabor11.airportsmcp
 
 import io.github.mgabor11.airportsmcp.api.AirportsApi
-import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
+import io.github.mgabor11.airportsmcp.api.testApi
 import io.github.mgabor11.airportsmcp.server.createServer
 import io.github.mgabor11.airportsmcp.tools.arguments
 import io.github.mgabor11.airportsmcp.tools.text
@@ -34,7 +34,7 @@ internal class HttpClientTest : AirportsMcpServerClientTest() {
     @Test
     fun `when two clients call tools at the same time then each gets its own answer`() {
         // Given
-        val api = AirportsApi(engineWaitingForRequests(count = 2), TEST_USER_AGENT)
+        val api = testApi(engineWaitingForRequests(count = 2))
 
         // When
         val actualTexts = withTwoClients(api) { first, second ->
@@ -51,7 +51,7 @@ internal class HttpClientTest : AirportsMcpServerClientTest() {
     @Test
     fun `when one client disconnects then the other can still call tools`() {
         // Given
-        val api = AirportsApi(engineWaitingForRequests(count = 1), TEST_USER_AGENT)
+        val api = testApi(engineWaitingForRequests(count = 1))
 
         // When
         val actualResult = withTwoClients(api) { first, second ->

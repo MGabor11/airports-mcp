@@ -20,7 +20,7 @@ internal val MAX_PAUSE = 1.minutes
  * Counts the requests of the last minute, and says when there is room for another one. It never waits itself. So it
  * holds its lock only for a moment, and a caller that is cancelled while waiting leaves nothing behind.
  */
-internal class RateLimiter(private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic) {
+internal class RateLimiter(private val timeSource: TimeSource.WithComparableMarks) {
 
     private class SentRequest(val route: String, val expiry: ComparableTimeMark)
 
