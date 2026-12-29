@@ -39,8 +39,8 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
 
-    // Connects a client to the server in the tests, as Claude would: to the built server against the real API, and to
-    // the server itself, through pipes and over HTTP, without the real API.
+    // Connects a client to the server in the tests, as Claude would: to the built server, with the real API or a fake
+    // one, and to the server inside the test, through pipes and over HTTP.
     testImplementation(libs.mcp.kotlin.sdk.client)
 
     // Takes the place of airportsapi.com for the installed server. The standalone version brings its libraries under

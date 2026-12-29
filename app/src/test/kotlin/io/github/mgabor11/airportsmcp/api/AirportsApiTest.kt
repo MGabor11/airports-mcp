@@ -45,6 +45,20 @@ import kotlin.time.Duration.Companion.milliseconds
 
 class AirportsApiTest {
 
+    @ParameterizedTest(name = "{0} gives {1}")
+    @ArgumentsSource(BaseUrlArgumentsProvider::class)
+    fun `when API has another address then send the request there`(baseUrl: String, expectedUrl: String) = runTest {
+        // Given
+        val engine = engineAnswering(savedResponse("country-hu.json"))
+        val api = AirportsApi(engine, TEST_USER_AGENT, baseUrl = baseUrl)
+
+        // When
+        api.use { it.findCountry("HU") }
+
+        // Then
+        assertEquals(expectedUrl, engine.requestHistory.single().url.toString())
+    }
+
     @Test
     fun `when airport exists then return it with its country and region`() = runTest {
         // Given
@@ -714,5 +728,17 @@ internal class UnreadableBodyArgumentsProvider : ArgumentsProvider {
         Arguments.of("<html>Welcome</html>"),
         Arguments.of("""{"data":null}"""),
         Arguments.of("""{"data":{"attributes":{"name":"No code"}}}"""),
+    )
+}
+
+class BaseUrlArgumentsProvider : ArgumentsProvider {
+
+    override fun provideArguments(
+        parameters: ParameterDeclarations,
+        context: ExtensionContext,
+    ): Stream<out Arguments> = Stream.of(
+        Arguments.of("http://127.0.0.1:9000/api", "http://127.0.0.1:9000/api/countries/HU"),
+        Arguments.of("http://127.0.0.1:9000", "http://127.0.0.1:9000/countries/HU"),
+        Arguments.of("HTTPS://example.com/api", "https://example.com/api/countries/HU"),
     )
 }

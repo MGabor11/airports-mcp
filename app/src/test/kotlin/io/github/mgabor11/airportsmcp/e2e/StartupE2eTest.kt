@@ -28,8 +28,9 @@ class StartupE2eTest {
         assertEquals("", process.inputReader().readText())
         assertEquals(
             listOf(
-                "AIRPORTS_API_URL must be an http or https address, such as https://airportsapi.com/api, " +
-                    "but it is 'nonsense'",
+                "AIRPORTS_API_URL must be an https address without a login, query or fragment, such as " +
+                    "https://airportsapi.com/api. Plain http is only allowed for this computer, such as " +
+                    "http://127.0.0.1:9000/api.",
             ),
             log.readLines(),
         )

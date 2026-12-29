@@ -15,7 +15,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 
 private const val DEFAULT_PORT = 8080
-internal const val MAX_PORT = 65_535
+private const val MAX_PORT = 65_535
 
 /** A name or an IPv4 address, or an IPv6 address in brackets. So no scheme, port or wildcard. */
 private val hostPattern = Regex("""[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+]""")

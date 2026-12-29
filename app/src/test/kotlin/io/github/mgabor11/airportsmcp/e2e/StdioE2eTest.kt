@@ -2,10 +2,14 @@ package io.github.mgabor11.airportsmcp.e2e
 
 import io.github.mgabor11.airportsmcp.endsByItself
 import io.github.mgabor11.airportsmcp.startInstalledServer
+import io.github.mgabor11.airportsmcp.tools.text
+import io.modelcontextprotocol.kotlin.sdk.types.CallToolResult
+import io.modelcontextprotocol.kotlin.sdk.types.McpJson
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -63,10 +67,13 @@ class StdioE2eTest {
         }
         actualLines += output.readLines()
         val actuallyEnded = process.endsByItself()
+        val actualAnswer = actualLines.mapNotNull { it.toMessage() }.single { it["id"] == JsonPrimitive(CALL_ID) }
+        val actualResult = McpJson.decodeFromJsonElement<CallToolResult>(actualAnswer.getValue("result"))
 
         // Then
         assertEquals(emptyList<String>(), actualLines.filter { it.toMessage() == null }, "not a message")
-        assertTrue(actualLines.any { it.toMessage()?.get("id") == JsonPrimitive(CALL_ID) }, "no answer to the call")
+        assertEquals(false, actualResult.isError, actualResult.text())
+        assertTrue(actualResult.text().startsWith("Budapest Liszt Ferenc International Airport"), actualResult.text())
         assertTrue(actuallyEnded, "the server kept running")
         assertEquals(0, process.exitValue())
     }

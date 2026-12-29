@@ -34,7 +34,7 @@ for HTTP, and one works for both:
 | `PORT` | `8080` | The port to listen on |
 | `HOST` | `127.0.0.1` | The address to listen on; for other computers, use `0.0.0.0` and also set `ALLOWED_HOSTS` |
 | `ALLOWED_HOSTS` | only localhost | Allowed names, separated by commas; any other `Host` or `Origin` gets a 403 |
-| `AIRPORTS_API_URL` | `https://airportsapi.com/api` | The address of the API, for stdio too; meant for tests with a fake API |
+| `AIRPORTS_API_URL` | `https://airportsapi.com/api` | The address of the API, for stdio too; meant for tests with a fake API. Plain `http` only for this computer |
 
 `ALLOWED_HOSTS` only protects against web pages that use someone's browser (DNS rebinding). It is no login: any other
 client can send the host name it likes. There are no limits per client yet either (AIR-012), so don't put the server on
@@ -81,6 +81,7 @@ Packages under `io.github.mgabor11.airportsmcp`, in the `app` module:
 | `tools/CountryFormat.kt`, `RegionFormat.kt` | How a country or region looks in a result | exists |
 | `tools/GreatCircleDistance.kt` | Distance between two coordinates, pure functions | exists |
 | `api/AirportsApi.kt` and its models | HTTP and airportsapi.com, no MCP types | exists |
+| `api/ApiSettings.kt` | The address of the API: read the setting and check it | exists |
 | `api/ExpiringCache.kt` | Remember answers in memory, with an expiry and a size limit | exists |
 | `api/RateLimiter.kt` | Count the requests, and say when there is room for another one | exists |
 

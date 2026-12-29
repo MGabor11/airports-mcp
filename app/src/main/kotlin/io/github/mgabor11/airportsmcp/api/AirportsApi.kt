@@ -31,8 +31,6 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-internal const val DEFAULT_API_URL = "https://airportsapi.com/api"
-
 /** A page of 100 airports, the longest answer we ask for, has about 60 KB (measured in December 2026). */
 internal const val MAX_BODY_BYTES = 256 * 1024
 
