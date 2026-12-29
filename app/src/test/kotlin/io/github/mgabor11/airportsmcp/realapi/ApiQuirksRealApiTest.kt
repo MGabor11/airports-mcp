@@ -80,12 +80,17 @@ class ApiQuirksRealApiTest {
     }
 
     @Test
-    fun `when main code is searched by an IATA code then the API does not find that airport`() {
+    fun `when airports are filtered by code then the API looks at the main code and not at the IATA code`() {
         // When
-        val actualCodes = request("/airports", "filter[code]" to "BUD").codes()
+        val actualByMainCode = request("/airports", "filter[code]" to "HBP")
+        val actualByIataCode = request("/airports", "filter[code]" to "BUD")
 
         // Then
-        assertFalse("LHBP" in actualCodes, "$API_CHANGED: $actualCodes")
+        assertEquals(200, actualByMainCode.status, API_CHANGED)
+        assertEquals(200, actualByIataCode.status, API_CHANGED)
+        // Without this, a filter that finds nothing at all would pass too.
+        assertTrue("LHBP" in actualByMainCode.codes(), "$API_CHANGED: ${actualByMainCode.codes()}")
+        assertFalse("LHBP" in actualByIataCode.codes(), "$API_CHANGED: ${actualByIataCode.codes()}")
     }
 }
 
