@@ -51,6 +51,9 @@ dependencies {
     // Calls airportsapi.com with the HTTP client of the JDK.
     implementation(libs.ktor.client.java)
 
+    // Serves remote clients over HTTP. The MCP SDK brings in Ktor's server, but no engine to run it.
+    implementation(libs.ktor.server.cio)
+
     // Writes the SDK's logs to stderr. Stdout carries the MCP messages.
     runtimeOnly(libs.slf4j.simple)
 }
