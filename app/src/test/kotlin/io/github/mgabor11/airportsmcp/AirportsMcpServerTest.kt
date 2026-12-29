@@ -3,6 +3,7 @@ package io.github.mgabor11.airportsmcp
 import io.github.mgabor11.airportsmcp.api.AirportsApi
 import io.github.mgabor11.airportsmcp.api.TEST_USER_AGENT
 import io.github.mgabor11.airportsmcp.api.engineAnswering
+import io.github.mgabor11.airportsmcp.tools.allToolNames
 import io.github.mgabor11.airportsmcp.tools.arguments
 import io.ktor.http.HttpStatusCode
 import io.modelcontextprotocol.kotlin.sdk.server.ClientConnection
@@ -29,22 +30,11 @@ class AirportsMcpServerTest {
 
     @Test
     fun `when server is created then it offers every tool`() {
-        // Given
-        val expectedNames = setOf(
-            "get_airport",
-            "search_airports",
-            "get_country",
-            "list_countries",
-            "get_region",
-            "list_regions",
-            "airport_distance",
-        )
-
         // When
         val actualTools = createTools()
 
         // Then
-        assertEquals(expectedNames, actualTools.map { it.name }.toSet())
+        assertEquals(allToolNames, actualTools.map { it.name }.toSet())
     }
 
     @Test

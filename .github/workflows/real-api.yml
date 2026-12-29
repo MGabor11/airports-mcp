@@ -1,0 +1,49 @@
+name: Real API
+
+# Checks the server against airportsapi.com. It is not part of CI, so a problem of the API never blocks a pull request.
+on:
+  schedule:
+    # Every Monday at 05:23 UTC. GitHub is often late on the full hour.
+    - cron: '23 5 * * 1'
+  # Adds a button to start it by hand.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  real-api:
+    name: Test against airportsapi.com
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The same setup as in ci.yml, which explains it.
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Test against the real API
+        run: ./gradlew realApiTest
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            **/build/reports/
+            **/build/test-results/
+          retention-days: 7

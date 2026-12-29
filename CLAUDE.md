@@ -19,6 +19,7 @@ before assuming something exists.
 ./gradlew build                                   # compile, test and run detekt; run before every PR
 ./gradlew test --tests "*.GetAirportToolTest"     # one test class
 ./gradlew detektMain                              # only detekt on the main code, all rules included
+./gradlew realApiTest                             # test the built server against the real API; not part of build
 ./gradlew installDist                             # build the server; start it with app/build/install/app/bin/app
 ```
 
@@ -29,6 +30,9 @@ CI (`.github/workflows/ci.yml`) runs `./gradlew build --continue` on every pull 
 has the test and detekt reports as a download. detekt uses its default rules plus `config/detekt/detekt.yml`. Fix a
 finding instead of adding a baseline; use `@Suppress` only with a reason. detekt is a pre-release that has to match
 the Kotlin version, so update the two together.
+
+`.github/workflows/real-api.yml` runs `./gradlew realApiTest` every Monday, or by hand. If it fails, first check whether
+airportsapi.com is down or has changed.
 
 ## Structure
 
@@ -80,7 +84,8 @@ Its documentation doesn't mention these. They were found by trying in December 2
 - **Rethrow `CancellationException`** before any broad `catch` in suspending code.
 - **Write for the model**: a tool description says when to use the tool; a result is short, not raw JSON.
 - **Dependencies** go through `gradle/libs.versions.toml` with a pinned version. Ask before adding one.
-- **Tests** follow the `unit-test-generator` skill and never call the real API.
+- **Tests** follow the `unit-test-generator` skill and never call the real API in `./gradlew build`. Only tests tagged
+  `real-api` may, in the `realapi` test package. Keep those few, and check only facts that stay true.
 - The repository will become public: no secrets, personal data or local paths in any commit.
 
 ## Tickets, branches and commits

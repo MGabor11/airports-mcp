@@ -22,6 +22,17 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 
+/** Every tool a client should see. */
+internal val allToolNames = setOf(
+    "get_airport",
+    "search_airports",
+    "get_country",
+    "list_countries",
+    "get_region",
+    "list_regions",
+    "airport_distance",
+)
+
 /** The tool that [addTool] registers, as a client would see it. */
 internal fun registeredTool(addTool: Server.(AirportsApi) -> Unit): Tool {
     val server = Server(

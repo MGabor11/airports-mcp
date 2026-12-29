@@ -29,7 +29,8 @@ commands.
    - **Input**: checked before it becomes part of a URL;
    - **Structure**: API client and MCP code stay apart; pure logic in plain functions;
    - **Build**: dependencies only through the version catalog, pinned, and no unexplained new one;
-   - **Tests**: success and error cases, meaningful assertions, no call to the real API;
+   - **Tests**: success and error cases, meaningful assertions, no call to the real API
+     unless tagged `real-api`;
    - no secrets, personal data, local paths or leftover debug code; `@Suppress` only with a reason.
 
 ## Severity
