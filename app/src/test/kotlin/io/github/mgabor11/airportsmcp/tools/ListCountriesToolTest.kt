@@ -14,7 +14,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtensionContext
@@ -117,15 +116,13 @@ class ListCountriesToolTest {
     ) = runTest {
         // Given
         val body = """{"data":[],"links":[],"meta":{"next_cursor":null,"prev_cursor":null}}"""
+        val outputSchema = registeredTool { addListCountriesTool(it) }.outputSchema
 
         // When
         val actualResult = callTool(engineAnswering(body), arguments)
 
         // Then
-        assertEquals("$expectedHint\nSource: airportsapi.com", actualResult.text())
-        assertEquals(false, actualResult.isError)
-        assertEquals(JsonArray(emptyList()), actualResult.structuredContent?.get("countries"))
-        assertNull(actualResult.structuredContent?.get("nextCursor"))
+        assertNoMatches(expectedHint, "countries", outputSchema, actualResult)
     }
 
     @ParameterizedTest(name = "arguments {0} are refused")

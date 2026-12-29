@@ -110,6 +110,21 @@ class ToolsRealApiTest {
     }
 
     @Test
+    fun `when nothing matches then the structured content says what to try next`() = runBlocking {
+        // Given
+        // No airport has this name, so the list stays empty even if the API learns to find capitals with an accent.
+        val inventedName = "Öqxzvj"
+
+        // When
+        val actualResult = server.callTool("search_airports", arguments("name" to inventedName))
+
+        // Then
+        val actualContent = actualResult.successContent()
+        assertEquals(JsonArray(emptyList()), actualContent["airports"])
+        assertTrue(actualContent.text("note").contains("rebro for Örebro"), actualContent.text("note"))
+    }
+
+    @Test
     fun `when list is longer than a page then the cursor leads through all of it`() = runBlocking {
         // Given
         val firstRequest = arguments("country" to "HU")

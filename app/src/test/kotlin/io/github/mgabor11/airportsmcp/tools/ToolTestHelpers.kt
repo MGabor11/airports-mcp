@@ -11,13 +11,16 @@ import io.modelcontextprotocol.kotlin.sdk.types.ServerCapabilities
 import io.modelcontextprotocol.kotlin.sdk.types.TextContent
 import io.modelcontextprotocol.kotlin.sdk.types.Tool
 import io.modelcontextprotocol.kotlin.sdk.types.ToolSchema
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -77,6 +80,24 @@ internal fun assertPageMatchesSchema(schema: ToolSchema?, content: JsonObject?, 
     val items = checkNotNull(content).getValue(listName).jsonArray
     assertTrue(items.isNotEmpty(), "there is no item to check")
     items.forEach { assertFields(required, itemSchema.getValue("properties").jsonObject, it.jsonObject) }
+}
+
+/** Checks an empty page: a success that gives the hint in the text, and also to a client that skips the text. */
+internal fun assertNoMatches(
+    expectedHint: String,
+    listName: String,
+    schema: ToolSchema?,
+    actualResult: CallToolResult,
+) {
+    val expectedContent = buildJsonObject {
+        put(listName, JsonArray(emptyList()))
+        put("note", expectedHint)
+        put("source", "airportsapi.com")
+    }
+    assertEquals("$expectedHint\nSource: airportsapi.com", actualResult.text())
+    assertEquals(false, actualResult.isError)
+    assertEquals(expectedContent, actualResult.structuredContent)
+    assertMatchesSchema(schema, actualResult.structuredContent)
 }
 
 private fun assertFields(required: List<String>, properties: JsonObject, content: JsonObject) {

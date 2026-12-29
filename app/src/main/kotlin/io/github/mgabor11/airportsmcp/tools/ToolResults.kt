@@ -107,6 +107,8 @@ internal fun <T> Page<T>.toToolResult(
             items.forEach { item -> addJsonObject { format.putFields(this, item) } }
         }
         nextCursor?.let { put("nextCursor", it) }
+        // Some clients show the model only this part. Without the note, it could take an empty list for a proof.
+        if (items.isEmpty()) put("note", noMatches)
         put("source", SOURCE)
     }
     return successResult(lines, structuredContent)

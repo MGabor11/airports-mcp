@@ -66,6 +66,7 @@ internal fun JsonObjectBuilder.putPageSchema(
         }
     }
     putProperty("nextCursor", "string", "Fetches the next page. Left out on the last page.")
+    putProperty("note", "string", "Why nothing matches, and what to try next. Left out if there are results.")
     putProperty("source", "string", "Where the data comes from.")
 }
 
