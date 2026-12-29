@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import java.time.Duration
 
 /*
@@ -101,6 +102,12 @@ tasks.register<Test>("realApiTest") {
     doFirst {
         serverLog.parentFile.mkdirs()
         serverLog.writeText("")
+    }
+
+    // By default, Gradle only prints failures, and without their message.
+    testLogging {
+        events("passed", "skipped", "failed")
+        exceptionFormat = TestExceptionFormat.FULL
     }
 
     // The API can change while our code stays the same, so an earlier result says nothing.
