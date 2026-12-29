@@ -22,6 +22,16 @@ internal fun engineAnsweringAirports(bodies: Map<String, String>) = MockEngine {
     )
 }
 
+/** Answers a request with the body under its path, such as /api/countries/HU, and any other request with 404. */
+internal fun engineAnsweringPaths(bodies: Map<String, String>) = MockEngine { request ->
+    val body = bodies[request.url.encodedPath]
+    respond(
+        content = body.orEmpty(),
+        status = if (body == null) HttpStatusCode.NotFound else HttpStatusCode.OK,
+        headers = headersOf(HttpHeaders.ContentType, "application/vnd.api+json"),
+    )
+}
+
 /** Answers every request the same way, and remembers the requests. */
 internal fun engineAnswering(body: String, status: HttpStatusCode = HttpStatusCode.OK) = MockEngine {
     respond(body, status, headersOf(HttpHeaders.ContentType, "application/vnd.api+json"))
