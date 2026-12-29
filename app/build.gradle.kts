@@ -80,21 +80,39 @@ tasks.check {
 /** The JUnit tag of the tests that call airportsapi.com. */
 val realApiTag = "real-api"
 
+/** The JUnit tag of the tests that ask a Claude model. */
+val claudeTag = "claude"
+
 tasks.named<Test>("test") {
     // Use JUnit Platform for unit tests.
-    useJUnitPlatform { excludeTags(realApiTag) }
+    useJUnitPlatform { excludeTags(realApiTag, claudeTag) }
+}
+
+/** Runs only the tests with this [tag], which start the server that installDist creates. */
+fun Test.testInstalledServer(tag: String) {
+    group = LifecycleBasePlugin.VERIFICATION_GROUP
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags(tag) }
+
+    dependsOn(tasks.installDist)
+    systemProperty("installedServer", layout.buildDirectory.file("install/app/bin/app").get().asFile.path)
+
+    // By default, Gradle only prints failures, and without their message.
+    testLogging {
+        events("passed", "skipped", "failed")
+        exceptionFormat = TestExceptionFormat.FULL
+    }
+
+    // The API or the model can change while our code stays the same, so an earlier result says nothing.
+    outputs.upToDateWhen { false }
 }
 
 // Not a part of check or build: airportsapi.com is a free service of someone else, and it can be down.
 tasks.register<Test>("realApiTest") {
-    group = LifecycleBasePlugin.VERIFICATION_GROUP
     description = "Tests the installed server against the real airportsapi.com."
-    testClassesDirs = sourceSets.test.get().output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
-    useJUnitPlatform { includeTags(realApiTag) }
-
-    dependsOn(tasks.installDist)
-    systemProperty("installedServer", layout.buildDirectory.file("install/app/bin/app").get().asFile.path)
+    testInstalledServer(realApiTag)
+    timeout = Duration.ofMinutes(5)
 
     // Every server of a run adds its logs to this file, so start with an empty one.
     val serverLog = layout.buildDirectory.file("reports/real-api-server.log").get().asFile
@@ -103,14 +121,15 @@ tasks.register<Test>("realApiTest") {
         serverLog.parentFile.mkdirs()
         serverLog.writeText("")
     }
+}
 
-    // By default, Gradle only prints failures, and without their message.
-    testLogging {
-        events("passed", "skipped", "failed")
-        exceptionFormat = TestExceptionFormat.FULL
-    }
+// Not a part of check or build either: it uses up the limits of a Claude plan, and a model doesn't always answer alike.
+tasks.register<Test>("claudeTest") {
+    description = "Tests that a Claude model picks the right tools. Choose another one with -PclaudeModel=<id>."
+    testInstalledServer(claudeTag)
+    timeout = Duration.ofMinutes(10)
+    systemProperty("claudeModel", providers.gradleProperty("claudeModel").getOrElse("claude-haiku-5-5"))
 
-    // The API can change while our code stays the same, so an earlier result says nothing.
-    outputs.upToDateWhen { false }
-    timeout = Duration.ofMinutes(5)
+    // Shows which tools were called for each question, and what the model answered.
+    testLogging.showStandardStreams = true
 }

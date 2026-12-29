@@ -30,7 +30,7 @@ commands.
    - **Structure**: API client and MCP code stay apart; pure logic in plain functions;
    - **Build**: dependencies only through the version catalog, pinned, and no unexplained new one;
    - **Tests**: success and error cases, meaningful assertions, no call to the real API
-     unless tagged `real-api`;
+     unless tagged `real-api` or `claude`;
    - no secrets, personal data, local paths or leftover debug code; `@Suppress` only with a reason.
 
 ## Severity
