@@ -21,8 +21,9 @@ Good tests communicate intent at a glance. By combining backtick-named functions
 - Before writing, check `app/build.gradle.kts` and `gradle/libs.versions.toml` for what is available. Parameterized
   tests need `junit-jupiter-params`, `runTest` needs `kotlinx-coroutines-test`, and `MockEngine` needs
   `ktor-client-mock`. If one is missing, ask before adding it to the version catalog.
-- **Never call the real API.** Pass in a small hand-written fake, or give the Ktor client a `MockEngine` with a saved
-  sample response. Don't add a mocking library.
+- **Never call the real API in `./gradlew build`.** Pass in a small hand-written fake, or give the Ktor client a
+  `MockEngine` with a saved sample response. Don't add a mocking library. Only tests tagged `real-api`, in the `realapi`
+  package, call the real API; they run with `./gradlew realApiTest` and use `runBlocking` instead of `runTest`.
 - For a tool, test at least one success and one error: assert the text of the result and `isError`, not only that
   the call returned.
 - If a test shows a bug in the code, report it. Don't change the expected value to make the test pass.
@@ -388,5 +389,5 @@ Before finishing, verify the generated test file satisfies all of these:
 - [ ] `ArgumentsProvider` classes are top-level, after the test class
 - [ ] `@ParameterizedTest(name = "...")` produces readable test output
 - [ ] Trailing commas on multi-line lists
-- [ ] No test calls the real API
+- [ ] No test calls the real API, unless it is tagged `real-api`
 - [ ] File compiles, the tests were run, and all assertions are meaningful (not tautological)

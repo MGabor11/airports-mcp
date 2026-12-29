@@ -1,0 +1,76 @@
+package io.github.mgabor11.airportsmcp.realapi
+
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Tag
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.Timeout
+
+private const val CALL_ID = 2
+
+/**
+ * Reads the raw output of the server. The client of the MCP SDK skips a line it can't read, so a test with that client
+ * would not notice a stray println, but another client may break on it.
+ */
+@Tag(REAL_API)
+// In a thread of its own, because nothing can interrupt a thread that waits for a line of the server.
+@Timeout(value = 60, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+class StdioRealApiTest {
+
+    private lateinit var process: Process
+
+    @BeforeEach
+    fun start() {
+        process = startInstalledServer()
+    }
+
+    @AfterEach
+    fun stop() {
+        process.destroyForcibly().waitFor()
+    }
+
+    @Test
+    fun `when client calls a tool and disconnects then stdout has only messages and the server ends`() {
+        // Given
+        val messages = listOf(
+            """{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18",""" +
+                """"capabilities":{},"clientInfo":{"name":"real-api-test","version":"1.0.0"}}}""",
+            """{"jsonrpc":"2.0","method":"notifications/initialized"}""",
+            """{"jsonrpc":"2.0","id":$CALL_ID,"method":"tools/call",""" +
+                """"params":{"name":"get_airport","arguments":{"code":"BUD"}}}""",
+        )
+        val output = process.inputReader()
+        val actualLines = mutableListOf<String>()
+
+        // When
+        process.outputWriter().use { input ->
+            messages.forEach { input.appendLine(it) }
+            input.flush()
+            // Disconnecting earlier would cancel the call.
+            do {
+                val line = output.readLine()?.also { actualLines += it }
+            } while (line != null && line.toMessage()?.get("id") != JsonPrimitive(CALL_ID))
+        }
+        actualLines += output.readLines()
+        val actuallyEnded = process.endsByItself()
+
+        // Then
+        assertEquals(emptyList<String>(), actualLines.filter { it.toMessage() == null }, "not a message")
+        assertTrue(actualLines.any { it.toMessage()?.get("id") == JsonPrimitive(CALL_ID) }, "no answer to the call")
+        assertTrue(actuallyEnded, "the server kept running")
+        assertEquals(0, process.exitValue())
+    }
+}
+
+/** Returns null if this is not a JSON-RPC message. */
+private fun String.toMessage(): JsonObject? = try {
+    (Json.parseToJsonElement(this) as? JsonObject)?.takeIf { it["jsonrpc"] == JsonPrimitive("2.0") }
+} catch (_: SerializationException) {
+    null
+}
