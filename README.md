@@ -1,54 +1,69 @@
 # airports-mcp
 
-**airports-mcp** is a server for the [Model Context Protocol](https://modelcontextprotocol.io) (MCP), the open standard
-that connects AI assistants to external tools and data. Written in Kotlin, it lets assistants such as Claude answer
-questions about airports with data from [airportsapi.com](https://airportsapi.com) instead of from memory.
+[![CI](https://github.com/MGabor11/airports-mcp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MGabor11/airports-mcp/actions/workflows/ci.yml)
+[![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache_2.0-blue)](LICENSE)
+[![Kotlin 2.4](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 
-Its seven read-only tools look up and search airports, countries and regions, and calculate the distance between two
-airports. The server runs locally over stdio, or as a self-hosted service over Streamable HTTP. It validates its input,
-caches answers and respects the rate limits of the API. Unit tests, end-to-end tests and tests with a real Claude model
-cover its behaviour.
+**An MCP server in Kotlin that lets AI assistants answer questions about airports with real data instead of from memory.**
+
+The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) is the open standard that connects AI assistants to
+external tools and data. This server gives assistants such as Claude seven read-only tools to look up and search
+airports, countries and regions, and to calculate the distance between airports. The data comes from
+[airportsapi.com](https://airportsapi.com). The server runs on your own computer, or as a service that you host yourself.
+
+## Example
+
+> **You:** Which large airports are in Hungary, and how far is each from Heathrow?
+
+The assistant calls `search_airports` once, `get_airport` once and `airport_distance` three times, and answers:
+
+> Hungary has three airports classed as large in the airportsapi.com data. Straight-line (great-circle) distances from
+> London Heathrow (LHR):
+>
+> | Airport | IATA | Distance from LHR |
+> |---|---|---|
+> | Budapest Liszt Ferenc International Airport | BUD | 1,489.5 km (804.3 nmi) |
+> | Pécs-Pogány International Airport | PEV | 1,495.5 km (807.5 nmi) |
+> | Debrecen International Airport | DEB | 1,648.1 km (889.9 nmi) |
+>
+> […]
+
+*A real answer of Claude Haiku 5.5 from December 2026, shortened at the end.*
 
 > [!IMPORTANT]
 > **Not for navigation or flight planning.** This is an unofficial project, not affiliated with airportsapi.com. The data
 > can be incomplete, out of date or wrong, and an AI model can misread it. The author takes no responsibility for the
 > answers, so check anything that matters with an official source.
 
-## Contents
-
-- [Tools](#tools)
-- [Run it locally](#run-it-locally)
-- [Host it yourself](#host-it-yourself)
-- [How it is built](#how-it-is-built)
-- [Data source and licence](#data-source-and-licence)
-
 ## Tools
 
 | Tool | What it does | Example question |
 |---|---|---|
-| `get_airport` | Looks up one airport by its code: name, type, coordinates, elevation, country and region | How high is LHBP? |
+| `get_airport` | Looks up one airport by its code: name, type, coordinates, elevation, country and region | What is the elevation of LHBP? |
 | `search_airports` | Finds airports by name, code, type, country or region | Which large airports are in Hungary? |
 | `get_country` | Looks up one country by its ISO code | Which country has the code HU? |
-| `list_countries` | Lists countries, all of them or by name or continent | Which countries are in South America? |
+| `list_countries` | Lists all countries, or finds them by name or continent | Which countries are in South America? |
 | `get_region` | Looks up one region, such as a state or county, by its ISO code | Which region is HU-BU? |
 | `list_regions` | Lists the regions of a country, or finds regions by name | Which regions does Hungary have? |
 | `airport_distance` | Calculates the straight-line distance between two airports, in kilometres and nautical miles | How far is Budapest airport from Heathrow? |
 
-You don't have to name a tool. Ask your question, and the assistant picks the tools it needs.
+There is no need to name a tool in a question. The assistant chooses the tools it needs.
 
-## Run it locally
+## Getting started
 
 ### 1. Build the server
 
-You need Git and a JDK, version 21 or newer, such as [Eclipse Temurin](https://adoptium.net). Set `JAVA_HOME` to the
-folder of that JDK, because both the build and the server use it, and check the version:
+You need Git and a JDK, version 21 or newer, such as [Eclipse Temurin](https://adoptium.net). Both the build and the
+server use the JDK in `JAVA_HOME`, so set it first and check the version:
 
 ```bash
 export JAVA_HOME=/path/to/your/jdk
 "$JAVA_HOME/bin/java" -version
 ```
 
-Then build the server. The first build takes longer, because Gradle downloads what it needs.
+With an older version, the server stops at the start with an `UnsupportedClassVersionError`.
+
+Then build the server. The first build takes longer, because Gradle downloads its dependencies.
 
 ```bash
 git clone https://github.com/MGabor11/airports-mcp.git
@@ -56,23 +71,24 @@ cd airports-mcp
 ./gradlew installDist
 ```
 
-This creates the start script `app/build/install/app/bin/app`. On Windows, use `gradlew.bat installDist` and the script
+This creates the start script `app/build/install/app/bin/app`. On Windows, run `gradlew.bat installDist` and use
 `app.bat` in the same folder.
-
-You don't start the server yourself: the assistant does, each time it needs it.
 
 ### 2. Connect your assistant
 
-**Claude Code**: run this in the `airports-mcp` folder. With `--scope user`, the server is available in all your projects.
+Your assistant starts the server automatically. It only needs to know where the start script is.
+
+**Claude Code**: run this command in the `airports-mcp` folder. `--scope user` makes the server available in all your
+projects.
 
 ```bash
 claude mcp add airports --scope user -e JAVA_HOME="$JAVA_HOME" -- "$PWD/app/build/install/app/bin/app"
 ```
 
-Then start `claude` and type `/mcp` to see whether it is connected.
+Then start `claude` and enter `/mcp` to check the connection.
 
-**Claude Desktop**: open *Settings → Developer → Edit Config*, and add the server to `claude_desktop_config.json`.
-Replace both paths with your own; they have to be complete. Then restart Claude Desktop.
+**Claude Desktop**: open *Settings → Developer → Edit Config* and add the server to `claude_desktop_config.json`. Replace
+both paths with the full paths on your computer, and restart Claude Desktop.
 
 ```json
 {
@@ -87,102 +103,76 @@ Replace both paths with your own; they have to be complete. Then restart Claude 
 }
 ```
 
-Any other MCP client that can start a local server works in the same way.
+Other MCP clients that can start a local server need the same command and the same variable.
 
 ### 3. Try it
 
-Ask: *How far is Budapest airport from Heathrow?* The answer should be about 1,490 km, and come from `airport_distance`.
+Ask *How far is Budapest airport from Heathrow?* The assistant should call `airport_distance` and answer with about
+1,490 km.
 
-### Over HTTP
+## Running over HTTP
 
-The server can also run on its own and serve several clients over HTTP. By default, only your own computer can reach it.
+The server can also run on its own and serve several clients over Streamable HTTP. By default, it only accepts
+connections from the same computer.
 
 ```bash
 app/build/install/app/bin/app --http
 ```
 
-In a second terminal, check that it runs, and connect Claude Code to it:
+In a second terminal, check that it is running, and connect Claude Code to it:
 
 ```bash
 curl http://127.0.0.1:8080/health
 claude mcp add airports-http --transport http http://127.0.0.1:8080/mcp
 ```
 
-## Host it yourself
-
 > [!WARNING]
-> The server has no login and no limits per client. Never put it on a public address as it is. Whoever can reach it can
-> use it, and all requests count towards the API's limits for your server. Put a reverse proxy in front of it that adds
-> both.
+> The server has no authentication and no request limits per client. Do not expose it to the internet without a reverse
+> proxy that adds both.
 
-These environment variables change the settings for `--http`:
+[Hosting the server yourself](docs/self-hosting.md) describes the settings and shows an example with Caddy, HTTPS and an
+access token.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `HOST` | `127.0.0.1` | The address to listen on. Keep the default if the proxy runs on the same computer. |
-| `PORT` | `8080` | The port to listen on |
-| `ALLOWED_HOSTS` | only localhost | The host names that clients may use, separated by commas. Requests to `/mcp` for any other name get a 403. This is no login. |
+## Design
 
-`/mcp` is the address for MCP clients. `/health` answers `ok` while the server runs, for example for a monitoring tool.
+```mermaid
+flowchart LR
+    A[AI assistant] -->|stdio or HTTP| B[MCP server]
+    B --> C["Tools<br>check the input,<br>word the result"]
+    C --> D["API client<br>cache, rate limits"]
+    D -->|HTTPS| E[airportsapi.com]
+```
 
-### Example with Caddy
+- **Written for the model.** Tool descriptions say when to use a tool and when to use another one. Results are short and
+  structured, and an error explains what went wrong in words that the model can pass on.
+- **Careful with untrusted data.** Input is checked before it becomes part of a URL. Text from the API loses its line
+  breaks and hidden control characters, and is limited in length, before it reaches the model.
+- **Considerate towards the API.** Answers are cached for 24 hours, and the server keeps to the published rate limits, per
+  route and in total.
+- **Stateless over HTTP.** Every request stands on its own. Requests for a foreign host or from a foreign web page are
+  refused, which protects against DNS rebinding.
+- **Tested at every level.** More than 400 unit tests, end-to-end tests of the built server against a fake API, a weekly
+  run against the real API, and tests that check whether a Claude model chooses the right tool.
 
-[Caddy](https://caddyserver.com) is a web server that gets HTTPS certificates by itself. In this example it runs on the
-same computer as airports-mcp, and only lets requests with your secret token through. You need a domain name that points
-to that computer, with ports 80 and 443 open. Replace `airports.example.com` with your own name everywhere.
+It is built with the official [MCP Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk),
+[Ktor](https://ktor.io), coroutines and [Koin](https://insert-koin.io).
 
-1. Start airports-mcp for that name:
-
-   ```bash
-   ALLOWED_HOSTS=airports.example.com app/build/install/app/bin/app --http
-   ```
-
-2. Save this as `Caddyfile`:
-
-   ```
-   airports.example.com {
-   	@authorized header Authorization "Bearer {$MCP_TOKEN}"
-   	handle @authorized {
-   		reverse_proxy 127.0.0.1:8080
-   	}
-   	handle {
-   		respond 401
-   	}
-   }
-   ```
-
-3. Create a token, keep it secret, and start Caddy in the folder of the `Caddyfile`. The last line only starts Caddy if
-   there is a token, so use it every time:
-
-   ```bash
-   export MCP_TOKEN=$(openssl rand -hex 32)
-   echo "$MCP_TOKEN"
-   test -n "$MCP_TOKEN" && caddy run
-   ```
-
-4. Connect a client that can send a header, such as Claude Code, with that token:
-
-   ```bash
-   claude mcp add airports --transport http https://airports.example.com/mcp --header "Authorization: Bearer <token>"
-   ```
-
-The example does not limit the requests per client: everyone with the token can send as many as they like. Add a limit
-before you share the token. Clients that can't send a header of their own can't use this example.
-
-## How it is built
-
-- [Kotlin](https://kotlinlang.org) on the JVM, with coroutines
-- The official [MCP Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk)
-- [Ktor](https://ktor.io) for the HTTP client and server, and [Koin](https://insert-koin.io) for dependency injection
-- JUnit and WireMock for the tests, detekt for static analysis, and GitHub Actions for CI
+## Development
 
 | Command | What it does |
 |---|---|
-| `./gradlew build` | Compiles, runs the unit and end-to-end tests with a fake API, and runs detekt |
+| `./gradlew build` | Compiles the code, runs the unit and end-to-end tests, and analyses the code with detekt |
 | `./gradlew realApiTest` | Tests the built server against the real airportsapi.com |
-| `./gradlew toolChoiceTest` | Checks that a Claude model picks the right tools. It needs Claude Code, and uses the limits of your Claude plan. |
+| `./gradlew toolChoiceTest` | Checks that a Claude model chooses the right tools. It needs Claude Code, and counts towards the limits of your Claude plan. |
 
 [CLAUDE.md](CLAUDE.md) describes the structure of the code and its conventions.
+
+## Built with Claude Code
+
+This is also a learning project, developed together with [Claude Code](https://claude.com/claude-code). The setup is part
+of the repository: [CLAUDE.md](CLAUDE.md) holds the conventions, and [`.claude/`](.claude) a ticket workflow, a team of
+review agents, and a hook that blocks merges, pushes to `main` and access to secret files. Changes go through a ticket, a
+pull request and CI, and merging is always done by a person.
 
 ## Data source and licence
 

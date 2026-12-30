@@ -38,7 +38,7 @@ for HTTP, and one works for both:
 
 `ALLOWED_HOSTS` only protects against web pages that use someone's browser (DNS rebinding). It is no login: any other
 client can send the host name it likes. There are no limits per client either, so don't put the server on a public
-address without a proxy that adds both. The example with Caddy in `README.md` adds a token, but no limits.
+address without a proxy that adds both. The example with Caddy in `docs/self-hosting.md` adds a token, but no limits.
 
 Gradle itself runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`); the code is compiled with the JDK 21
 toolchain (`app/build.gradle.kts`). Gradle downloads either one if it is missing.
