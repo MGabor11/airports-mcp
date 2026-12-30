@@ -56,6 +56,7 @@ internal abstract class AirportsMcpServerClientTest {
 
         // Then
         assertTrue(actualInstructions.contains("airportsapi.com"), actualInstructions)
+        assertTrue(actualInstructions.contains("not affiliated"), actualInstructions)
         assertTrue(actualInstructions.contains("not for navigation"), actualInstructions)
     }
 

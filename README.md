@@ -151,13 +151,13 @@ to that computer, with ports 80 and 443 open. Replace `airports.example.com` wit
    }
    ```
 
-3. Create a token, keep it secret, and start Caddy in the folder of the `Caddyfile`. Never start Caddy without the
-   token:
+3. Create a token, keep it secret, and start Caddy in the folder of the `Caddyfile`. The last line only starts Caddy if
+   there is a token, so use it every time:
 
    ```bash
    export MCP_TOKEN=$(openssl rand -hex 32)
    echo "$MCP_TOKEN"
-   caddy run
+   test -n "$MCP_TOKEN" && caddy run
    ```
 
 4. Connect a client that can send a header, such as Claude Code, with that token:
