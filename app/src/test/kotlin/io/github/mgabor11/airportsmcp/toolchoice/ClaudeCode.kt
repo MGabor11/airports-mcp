@@ -53,7 +53,8 @@ internal fun checkUsesPlan() {
 
 /**
  * Asks Claude Code one question in a new session. It has only the tools of the installed server, and none of the
- * settings, instructions or other tools on this machine, so only our names and descriptions can guide the model.
+ * settings, instructions or other tools on this machine, so only our names, our descriptions and the instructions of
+ * our server can guide the model.
  */
 internal fun askClaude(question: String): ClaudeRun {
     val servers = buildJsonObject {

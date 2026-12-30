@@ -10,8 +10,8 @@ hand, so explain the why, and don't implement more than was asked.
 
 **Current state**: an MCP server for stdio and HTTP (`app/`, package `io.github.mgabor11.airportsmcp`) with seven tools:
 `get_airport`, `search_airports`, `get_country`, `list_countries`, `get_region`, `list_regions` and
-`airport_distance`. More tools and hosting arrive ticket by ticket; the GitHub issues are the roadmap. Check the code
-before assuming something exists.
+`airport_distance`. People run it themselves, as `README.md` explains; a hosted server is not planned. More tools may
+arrive ticket by ticket; the GitHub issues are the roadmap. Check the code before assuming something exists.
 
 ## Commands
 
@@ -37,8 +37,8 @@ for HTTP, and one works for both:
 | `AIRPORTS_API_URL` | `https://airportsapi.com/api` | The address of the API, for stdio too; meant for tests with a fake API. Plain `http` only for this computer |
 
 `ALLOWED_HOSTS` only protects against web pages that use someone's browser (DNS rebinding). It is no login: any other
-client can send the host name it likes. There are no limits per client yet either (AIR-012), so don't put the server on
-a public address.
+client can send the host name it likes. There are no limits per client either, so don't put the server on a public
+address without a proxy that adds both. The example with Caddy in `docs/self-hosting.md` adds a token, but no limits.
 
 Gradle itself runs on JDK 25 (`gradle/gradle-daemon-jvm.properties`); the code is compiled with the JDK 21
 toolchain (`app/build.gradle.kts`). Gradle downloads either one if it is missing.
@@ -99,6 +99,9 @@ never uses the MCP SDK. Create a package only when it gets its first file.
 - Some clients, such as Claude Code, show the model only `structuredContent`. So everything the model needs to know must
   be in there too, for example a hint or a warning in `note`.
 - An error has only text and `isError = true`.
+- The `instructions` in `AirportsMcpServer.kt` credit the data source, and clients can pass them on to the model. So run
+  `toolChoiceTest` after changing them, as for a tool description.
+- `README.md` lists every tool. Update its table when a tool is added, renamed or removed.
 - A list tool takes `limit` (1 to 100, default 30) and `cursor`, and returns `nextCursor` if there is more. No matches
   is a success with an empty list and a hint in `note`, not an error.
 
