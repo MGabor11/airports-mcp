@@ -87,8 +87,10 @@ claude mcp add airports --scope user -e JAVA_HOME="$JAVA_HOME" -- "$PWD/app/buil
 
 Then start `claude` and enter `/mcp` to check the connection.
 
-**Claude Desktop**: open *Settings → Developer → Edit Config* and add the server to `claude_desktop_config.json`. Replace
-both paths with the full paths on your computer, and restart Claude Desktop.
+**Claude Desktop**: open *Settings → Desktop app*, choose *Manage* next to *Extensions*, and click *Edit config* under
+*Local MCP servers*. In older versions, this is under *Settings → Developer*. Add the server to
+`claude_desktop_config.json`, with the full paths on your computer. If the file already has content, keep it and add only
+the `airports` entry under `mcpServers`. Then quit Claude Desktop completely and open it again.
 
 ```json
 {
@@ -102,6 +104,10 @@ both paths with the full paths on your computer, and restart Claude Desktop.
   }
 }
 ```
+
+On a Mac, both paths should be on the internal disk. macOS can stop a server on an external drive with `Operation not
+permitted`, even if Claude Desktop itself may read that drive. In that case, copy the folder `app/build/install/app` to
+the internal disk and use the copy.
 
 Other MCP clients that can start a local server need the same command and the same variable.
 
