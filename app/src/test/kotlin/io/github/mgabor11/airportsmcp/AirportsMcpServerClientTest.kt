@@ -49,6 +49,16 @@ internal abstract class AirportsMcpServerClientTest {
         assertEquals(allToolNames, actualNames)
     }
 
+    @Test
+    fun `when client connects then it learns the data source and the limits of the data`() {
+        // When
+        val actualInstructions = withClientOfSamples { client -> client.serverInstructions.orEmpty() }
+
+        // Then
+        assertTrue(actualInstructions.contains("airportsapi.com"), actualInstructions)
+        assertTrue(actualInstructions.contains("not for navigation"), actualInstructions)
+    }
+
     @ParameterizedTest(name = "{0} answers with {2}")
     @ArgumentsSource(ClientToolCallArgumentsProvider::class)
     fun `when client calls tool then it gets a success that matches the output schema`(
