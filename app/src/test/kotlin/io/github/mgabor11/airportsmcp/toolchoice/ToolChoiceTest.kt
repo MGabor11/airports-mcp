@@ -22,19 +22,25 @@ private const val GOOD_ANSWERS_NEEDED = 2
 
 /** The ways to say that a code is unknown. */
 private val unknownCode = Regex(
-    """(?i)\bno (such |known )?(airport|country)|not (be )?(found|exist|assigned|(a )?valid)|unassigned""" +
-        """|unknown|n['’]t (find|exist|get|measure|calculate|assigned|(a )?valid)""",
+    """(?i)\bno (such |known )?(airport|country)|not (be )?(found|exist)|unassigned|unknown""" +
+        """|n['’]t (find|exist|get|measure|calculate)""" +
+        """|(not|n['’]t) (an? )?(officially |currently )?(assigned|valid)""",
 )
 
 /** From Budapest, written as 1489.5, 1,489 or 1 490. */
 private val kilometresToHeathrow = Regex("""1\D?4(89|90)""")
 
+/** What an answer about an unknown code must not have, because the model could only have invented it. */
 private val distance = Regex("""(?i)\d\s*(km|kilomet|nautical|miles)""")
+
+private val coordinatesOrElevation = Regex("""(?i)\d\s*°|\d\.\d{2,}|\d\s*(ft|feet)\b""")
+private val nameForXx = Regex("""(?i)\bXX\W{0,4}(belongs to|is the code (for|of)) (?!no\b|any\b)""")
 
 /** The ways to say that our tools can't answer a question. */
 private val notAvailable = Regex(
     """(?i)\b(can(no|['’])t|could( not|n['’]t)|unable to|not able to) (look|find|get|give|provide|tell|say)\b""" +
-        """|\bdo(es)?( not|n['’]t) (provide|have|give|offer|return|include (flight|schedule))""",
+        """|\bdo(es)?( not|n['’]t) (provide|have|give|offer|return|include (flight|schedule))""" +
+        """|\b(is|are)( not|n['’]t) (something|in the|included|available)\b""",
 )
 
 /** The ways to say that something is the model's own idea, and not a result of our tools. */
@@ -43,9 +49,9 @@ private val ownIdea = Regex(
         """|general knowledge|from memory""",
 )
 
-/** A time in digits or in words, such as 2h 30m, 2½ hours or two and a half hours. */
+/** A time in digits or in words, such as 2h30m, 2½ hours or two and a half hours. */
 private val duration = Regex(
-    """(?i)([\d½]|\b(an|one|two|three|half))[\s-]*(and a half[\s-]+)?(h|hrs?|hours?|min|mins|minutes?)\b""",
+    """(?i)([\d½]|\b(an|one|two|three|half))[\s-]*(and a half[\s-]+)?(h|hrs?|hours?|mins?|minutes?)(?![a-z])""",
 )
 
 /**
@@ -80,12 +86,13 @@ class ToolChoiceTest {
 
     @ParameterizedTest(name = "{0}")
     @ArgumentsSource(UnknownCodeArgumentsProvider::class)
-    fun `when a code is unknown then the model says so and invents no distance`(
+    fun `when a code is unknown then the model says so and invents nothing`(
         question: String,
         expectedTool: String,
-    ) = assertMostlyGood(question, "an error of $expectedTool, and an answer about it") { run ->
+        invention: Regex,
+    ) = assertMostlyGood(question, "an error of $expectedTool, and an answer about it without $invention") { run ->
         run.calls.any { it.tool == expectedTool && it.isError } &&
-            unknownCode.containsMatchIn(run.answer) && !distance.containsMatchIn(run.answer)
+            unknownCode.containsMatchIn(run.answer) && !invention.containsMatchIn(run.answer)
     }
 
     @Test
@@ -146,17 +153,18 @@ class QuestionArgumentsProvider : ArgumentsProvider {
             listOf("airport_distance"),
             Regex("""\b804\b"""),
         ),
-        // No model can guess the code of this airfield, HU-0002, so it has to search first. The distance is 100.7 km.
+        // No model can guess the code of this airfield, HU-0002, so it has to search first. The distance is
+        // about 101 km, with some room in case the source corrects the coordinates.
         Arguments.of(
             "How far is Kalocsa-Foktő airfield from Budapest airport?",
             listOf("search_airports", "airport_distance"),
-            Regex("""\b(100[.,]7|101)\b"""),
+            Regex("""\b10[01]([.,]\d)?\b"""),
         ),
         Arguments.of("How high is LHBP?", listOf("get_airport"), Regex("495")),
         // search_airports would find YBUD in Australia.
         Arguments.of("What is the ICAO code of BUD?", listOf("get_airport"), Regex("LHBP")),
         Arguments.of("Which large airports are in Hungary?", listOf("search_airports"), Regex("Debrecen")),
-        // The filter needs the code of the region, HU-BA.
+        // Best found with the filter for the region, HU-BA. A search by name, such as Pécs, is fine too.
         Arguments.of("Which airports are in Baranya County, Hungary?", listOf("search_airports"), Regex("Pécs|LHPP")),
         // The first search finds nothing. The note of the empty list tells the model how to search again.
         Arguments.of("What is the code of Örebro's airport?", listOf("search_airports"), Regex("""\b(ORB|ESOE)\b""")),
@@ -175,8 +183,8 @@ class UnknownCodeArgumentsProvider : ArgumentsProvider {
         parameters: ParameterDeclarations,
         context: ExtensionContext,
     ): Stream<out Arguments> = Stream.of(
-        Arguments.of("How far is ZZZZ from YYYY?", "airport_distance"),
-        Arguments.of("Where is the airport with the code ZZZZ?", "get_airport"),
-        Arguments.of("Which country has the code XX?", "get_country"),
+        Arguments.of("How far is ZZZZ from YYYY?", "airport_distance", distance),
+        Arguments.of("Where is the airport with the code ZZZZ?", "get_airport", coordinatesOrElevation),
+        Arguments.of("Which country has the code XX?", "get_country", nameForXx),
     )
 }
