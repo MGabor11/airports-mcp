@@ -21,16 +21,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    # Every action is pinned to a commit, because a version such as v7 can be moved to other code. Dependabot suggests
+    # updates, see dependabot.yml.
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # Runs Gradle itself, matching gradle/gradle-daemon-jvm.properties. The code is compiled with JDK 21, which
       # Gradle finds on the runner or downloads.
       - name: Set up JDK 25
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 25
@@ -38,7 +40,7 @@ jobs:
       # Also checks that the Gradle wrapper is genuine. The basic cache is the open-source one; it is saved on main
       # only and restored everywhere.
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
 
@@ -48,7 +50,7 @@ jobs:
 
       - name: Upload reports
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports
           path: |
