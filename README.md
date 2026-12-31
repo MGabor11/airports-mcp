@@ -53,8 +53,8 @@ There is no need to name a tool in a question. The assistant chooses the tools i
 
 ### 1. Build the server
 
-You need Git and a JDK, version 21 or newer, such as [Eclipse Temurin](https://adoptium.net). Both the build and the
-server use the JDK in `JAVA_HOME`, so set it first and check the version:
+You need Git and JDK 21 or newer. Any [OpenJDK](https://openjdk.org) distribution works. Both the build and the server
+use the JDK in `JAVA_HOME`, so set it first and check the version:
 
 ```bash
 export JAVA_HOME=/path/to/your/jdk
@@ -173,12 +173,18 @@ It is built with the official [MCP Kotlin SDK](https://github.com/modelcontextpr
 
 [CLAUDE.md](CLAUDE.md) describes the structure of the code and its conventions.
 
-## Built with Claude Code
+## Development workflow
 
-This is also a learning project, developed together with [Claude Code](https://claude.com/claude-code). The setup is part
-of the repository: [CLAUDE.md](CLAUDE.md) holds the conventions, and [`.claude/`](.claude) a ticket workflow, a team of
-review agents, and a hook that blocks merges, pushes to `main` and access to secret files. Changes go through a ticket, a
-pull request and CI, and merging is always done by a person.
+This project is developed with [Claude Code](https://claude.com/claude-code), and a person makes every merge decision.
+Each change starts as a GitHub issue and goes through a pull request and CI before the maintainer merges it. The shared
+configuration in [`.claude/`](.claude) includes specialised review agents for architecture, security and tests, and a
+hook that blocks merges, direct pushes to `main` and access to secret files.
+
+## Contributing
+
+Please report problems and suggest improvements as [GitHub issues](https://github.com/MGabor11/airports-mcp/issues).
+For a larger change, open an issue before you start. Run `./gradlew build` before you open a pull request, and follow
+the conventions in [CLAUDE.md](CLAUDE.md).
 
 ## Data source and licence
 
