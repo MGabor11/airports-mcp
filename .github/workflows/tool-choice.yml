@@ -1,14 +1,17 @@
 name: Tool choice
 
-# Asks a Claude model questions that need our tools. It only runs by hand, because each run counts towards the limits of
-# the Claude plan behind the token. Start it after changing the name, description or result of a tool.
+# Asks a Claude model questions that need our tools, because a model or the API can change without any change of ours.
+# Also start it by hand after changing the name, description or result of a tool. It is not part of CI, because each run
+# counts towards the limits of the Claude plan behind the token.
 on:
+  schedule:
+    # Every Monday at 06:23 UTC, an hour after real-api.yml. If both fail, the API is the most likely cause.
+    - cron: '23 6 * * 1'
   workflow_dispatch:
     inputs:
       model:
-        description: The model to ask
-        default: claude-haiku-5-5
-        required: true
+        description: The model to ask, such as claude-sonnet-5-6. Leave it empty for Gradle's default.
+        required: false
 
 permissions:
   contents: read
@@ -24,19 +27,19 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # The same setup as in ci.yml, which explains it.
       - name: Set up JDK 25
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 25
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-provider: basic
 
@@ -49,12 +52,13 @@ jobs:
       - name: Test with a Claude model
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Empty in a scheduled run. Then Gradle chooses the model, so the default is only in one place.
           MODEL: ${{ inputs.model }}
-        run: ./gradlew toolChoiceTest -PclaudeModel="$MODEL"
+        run: ./gradlew toolChoiceTest ${MODEL:+"-PclaudeModel=$MODEL"}
 
       - name: Upload reports
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reports
           path: |

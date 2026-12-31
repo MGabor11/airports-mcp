@@ -1,0 +1,11 @@
+# The workflows pin their actions to exact commits, so updates don't arrive by themselves. This suggests them once a
+# month, all in one pull request. The libraries are left out, because detekt and Kotlin have to be updated together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

@@ -61,9 +61,17 @@ with Haiku 5.5, or with another model through `-PclaudeModel=<id>`. A run asks 3
 $0.02 at API prices, or $0.38 with Sonnet 5.6 (measured in December 2026). **Never let it cost money**: it only accepts
 the login of a Claude plan, and no API key or cloud account.
 
-`.github/workflows/tool-choice.yml` runs it by hand, with the token from `claude setup-token` as
-`CLAUDE_CODE_OAUTH_TOKEN`. That is a secret of the GitHub environment `claude`, which is limited to `main`. Never store
-it as a secret of the repository. With GitHub Free, environments need a public repository.
+`.github/workflows/tool-choice.yml` runs it with Haiku 5.5 every Monday, an hour after `real-api.yml`, or by hand with
+any model. If it fails, check first whether `real-api.yml` failed too, because then the API is the most likely cause.
+Otherwise, read the bad answers in the log and start it once more, before looking for a bug: a model doesn't always
+answer alike.
+
+The workflow uses the token from `claude setup-token` as `CLAUDE_CODE_OAUTH_TOKEN`. That is a secret of the GitHub
+environment `claude`, which is limited to `main`. Never store it as a secret of the repository. It is valid for one
+year, so renew it before the end of December 2027.
+
+All workflows pin their actions to a commit, with the version as a comment, because a version can be moved to other
+code. Dependabot suggests updates once a month (`.github/dependabot.yml`).
 
 ## Structure
 

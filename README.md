@@ -157,8 +157,8 @@ flowchart LR
   route and in total.
 - **Stateless over HTTP.** Every request stands on its own. Requests for a foreign host or from a foreign web page are
   refused, which protects against DNS rebinding.
-- **Tested at every level.** More than 400 unit tests, end-to-end tests of the built server against a fake API, a weekly
-  run against the real API, and tests that check whether a Claude model chooses the right tool.
+- **Tested at every level.** More than 400 unit tests, end-to-end tests of the built server against a fake API, and
+  two weekly runs: one against the real API, and one that checks whether a Claude model chooses the right tools.
 
 It is built with the official [MCP Kotlin SDK](https://github.com/modelcontextprotocol/kotlin-sdk),
 [Ktor](https://ktor.io), coroutines and [Koin](https://insert-koin.io).
