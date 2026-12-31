@@ -23,7 +23,7 @@ one of them, that is the finding.
    workflows, containers or `.claude/`.
 3. Check what applies to this diff:
    - **Secrets and private data**: no keys, tokens or passwords in code, tests, build files or workflows. The
-     repository will be public, so also no personal data, local paths or details of other private projects.
+     repository is public, so also no personal data, local paths or details of other private projects.
    - **Tool input**: arguments come from a model and are untrusted. They are checked for format and length before use,
      and encoded when they become part of a URL; they can't change the host or path.
    - **API data**: responses are untrusted too: size and missing fields are handled, and text from the API is returned

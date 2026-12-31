@@ -57,14 +57,13 @@ airportsapi.com is down or has changed.
 
 `./gradlew toolChoiceTest` checks that a model picks the right tool. Run it after changing the name, description or
 result of a tool, but not more often than needed: it uses the limits of the user's Claude plan. It starts Claude Code
-with Haiku 5.5, or with another model through `-PclaudeModel=<id>`. A run asks 18 to 27 short questions, worth about
-$0.01 at API prices (measured in December 2026). **Never let it cost money**: it only accepts the login of a Claude
-plan, and no API key or cloud account.
+with Haiku 5.5, or with another model through `-PclaudeModel=<id>`. A run asks 36 to 54 short questions, worth about
+$0.02 at API prices, or $0.38 with Sonnet 5.6 (measured in December 2026). **Never let it cost money**: it only accepts
+the login of a Claude plan, and no API key or cloud account.
 
 `.github/workflows/tool-choice.yml` runs it by hand, with the token from `claude setup-token` as
 `CLAUDE_CODE_OAUTH_TOKEN`. That is a secret of the GitHub environment `claude`, which is limited to `main`. Never store
-it as a secret of the repository. With GitHub Free, environments need a public repository, so until then only run the
-tests locally.
+it as a secret of the repository. With GitHub Free, environments need a public repository.
 
 ## Structure
 
@@ -147,7 +146,7 @@ Its documentation doesn't mention these. They were found by trying in December 2
   `real-api` or `tool-choice` may, in the `realapi` and `toolchoice` test packages. Keep those few, and check only
   facts that stay true. Tests tagged `e2e`, in the `e2e` package, start the installed server. Keep those few too: use
   them for what only the whole program can show.
-- The repository will become public: no secrets, personal data or local paths in any commit.
+- The repository is public: no secrets, personal data or local paths in any commit.
 
 ## Tickets, branches and commits
 
