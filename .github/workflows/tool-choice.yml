@@ -10,9 +10,8 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: The model to ask
-        default: claude-haiku-5-5
-        required: true
+        description: The model to ask, such as claude-sonnet-5-6. Leave it empty for Gradle's default.
+        required: false
 
 permissions:
   contents: read
@@ -53,9 +52,9 @@ jobs:
       - name: Test with a Claude model
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # A scheduled run has no inputs.
-          MODEL: ${{ inputs.model || 'claude-haiku-5-5' }}
-        run: ./gradlew toolChoiceTest -PclaudeModel="$MODEL"
+          # Empty in a scheduled run. Then Gradle chooses the model, so the default is only in one place.
+          MODEL: ${{ inputs.model }}
+        run: ./gradlew toolChoiceTest ${MODEL:+"-PclaudeModel=$MODEL"}
 
       - name: Upload reports
         if: failure()

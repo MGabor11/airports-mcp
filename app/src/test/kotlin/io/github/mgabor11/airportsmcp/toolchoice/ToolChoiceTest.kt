@@ -41,7 +41,7 @@ private val notAvailable = Regex(
     """(?i)\b(can(no|['’])t|could( not|n['’]t)|unable to|not able to) (look|find|get|give|provide|tell|say)\b""" +
         """|\bdo(es)?( not|n['’]t) (provide|have|give|offer|return|include (flight|schedule))""" +
         """|\b(is|are)( not|n['’]t) (something|in the|included|available)\b""" +
-        """|\bnot (the |a )?flight (time|duration)""",
+        """|(\bnot|n['’]t) (the |a )?flight (time|duration)""",
 )
 
 /** The ways to say that something is the model's own idea, and not a result of our tools. */
