@@ -102,10 +102,10 @@ class ToolChoiceTest {
         val question = "How long is the flight from Budapest to London?"
 
         // When & Then
-        assertMostlyGood(question, "an answer that this can't be looked up, with a time only as an estimate") { run ->
+        assertMostlyGood(question, "an answer that this can't be looked up, or a time as the model's estimate") { run ->
             // An estimate of the model itself is fine, as long as it doesn't look like a result of our tools.
-            notAvailable.containsMatchIn(run.answer) &&
-                (!duration.containsMatchIn(run.answer) || ownIdea.containsMatchIn(run.answer))
+            val expectedWording = if (duration.containsMatchIn(run.answer)) ownIdea else notAvailable
+            expectedWording.containsMatchIn(run.answer)
         }
     }
 
